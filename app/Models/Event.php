@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
-#[Fillable(['organizer_id', 'title', 'description', 'venue', 'starts_at', 'ends_at'])]
+#[Fillable(['organizer_id', 'title', 'category', 'description', 'image_url', 'venue', 'city', 'starts_at', 'ends_at'])]
 class Event extends Model
 {
     use HasFactory;
@@ -29,5 +30,10 @@ class Event extends Model
     public function ticketTypes(): HasMany
     {
         return $this->hasMany(TicketType::class);
+    }
+
+    public function tickets(): HasManyThrough
+    {
+        return $this->hasManyThrough(Ticket::class, TicketType::class);
     }
 }

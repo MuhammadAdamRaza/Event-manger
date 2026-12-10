@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
     Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
@@ -20,8 +22,10 @@ Route::prefix('auth')->group(function () {
 Route::get('/events', [EventController::class, 'index']);
 Route::get('/events/{event}', [EventController::class, 'show']);
 Route::get('/events/{event}/ticket-types', [TicketTypeController::class, 'index']);
+Route::get('/tickets/{token}/qr', [BookingController::class, 'ticketQr'])->whereUuid('token');
 
 Route::middleware(['auth:sanctum', 'role:organizer'])->group(function () {
+    Route::get('/organizer/events', [EventController::class, 'myEvents']);
     Route::post('/events', [EventController::class, 'store']);
     Route::put('/events/{event}', [EventController::class, 'update']);
     Route::patch('/events/{event}', [EventController::class, 'update']);
@@ -41,5 +45,6 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 Route::middleware(['auth:sanctum', 'role:staff,organizer'])->group(function () {
+    Route::get('/check-in/recent', [CheckInController::class, 'recent']);
     Route::post('/check-in', [CheckInController::class, 'store']);
 });

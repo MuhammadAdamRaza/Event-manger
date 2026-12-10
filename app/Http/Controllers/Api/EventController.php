@@ -3,20 +3,76 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Event;
+use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class EventController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $events = Event::with(['organizer:id,name,email', 'ticketTypes'])
-            ->latest('starts_at')
-            ->paginate(15);
+        $query = Event::with(['organizer:id,name,email', 'ticketTypes']);
+
+        if ($request->filled('category') && $request->string('category')->toString() !== 'All') {
+            $query->where('category', $request->string('category')->toString());
+        }
+
+        if ($request->filled('city') && $request->string('city')->toString() !== 'All') {
+            $query->where('city', $request->string('city')->toString());
+        }
+
+        if ($request->filled('search')) {
+            $term = '%' . $request->string('search')->toString() . '%';
+            $query->where(function ($q) use ($term) {
+                $q->where('title', 'like', $term)
+                    ->orWhere('venue', 'like', $term)
+                    ->orWhere('city', 'like', $term)
+                    ->orWhere('category', 'like', $term);
+            });
+        }
+
+        $events = $query->orderBy('starts_at', 'asc')->paginate(24);
 
         return response()->json($events);
+    }
+
+    public function myEvents(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $events = Event::with(['ticketTypes'])
+            ->withCount([
+                'tickets as checked_in_count' => fn ($q) => $q->whereNotNull('checked_in_at'),
+            ])
+            ->where('organizer_id', $user->id)
+            ->orderBy('starts_at', 'asc')
+            ->get();
+
+        $ticketTypeIds = $events->pluck('ticketTypes')->flatten()->pluck('id');
+
+        $totalCapacity = (int) $events->pluck('ticketTypes')->flatten()->sum('capacity');
+        $totalSold = (int) $events->pluck('ticketTypes')->flatten()->sum('sold_count');
+        $grossRevenue = (float) Booking::whereIn('ticket_type_id', $ticketTypeIds)
+            ->where('status', 'confirmed')
+            ->sum('total_amount');
+        $totalCheckedIn = (int) Ticket::whereIn('ticket_type_id', $ticketTypeIds)
+            ->whereNotNull('checked_in_at')
+            ->count();
+
+        return response()->json([
+            'stats' => [
+                'events_count' => $events->count(),
+                'total_capacity' => $totalCapacity,
+                'total_sold' => $totalSold,
+                'gross_revenue' => round($grossRevenue, 2),
+                'checked_in_count' => $totalCheckedIn,
+            ],
+            'events' => $events,
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -25,13 +81,31 @@ class EventController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
+            'category' => ['sometimes', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
+            'image_url' => ['nullable', 'url', 'max:1024'],
             'venue' => ['required', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:100'],
             'starts_at' => ['required', 'date', 'after:now'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
+            'ticket_types' => ['sometimes', 'array', 'min:1'],
+            'ticket_types.*.name' => ['required_with:ticket_types', 'string', 'max:255'],
+            'ticket_types.*.price' => ['required_with:ticket_types', 'numeric', 'min:0'],
+            'ticket_types.*.capacity' => ['required_with:ticket_types', 'integer', 'min:1'],
         ]);
 
-        $event = $request->user()->events()->create($validated);
+        $event = DB::transaction(function () use ($request, $validated) {
+            $tiers = $validated['ticket_types'] ?? [];
+            unset($validated['ticket_types']);
+
+            $event = $request->user()->events()->create($validated);
+
+            foreach ($tiers as $tier) {
+                $event->ticketTypes()->create($tier);
+            }
+
+            return $event;
+        });
 
         return response()->json($event->load('ticketTypes'), 201);
     }
@@ -47,8 +121,11 @@ class EventController extends Controller
 
         $validated = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
+            'category' => ['sometimes', 'string', 'max:100'],
             'description' => ['nullable', 'string'],
+            'image_url' => ['nullable', 'url', 'max:1024'],
             'venue' => ['sometimes', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:100'],
             'starts_at' => ['sometimes', 'date'],
             'ends_at' => ['sometimes', 'date', 'after:starts_at'],
         ]);

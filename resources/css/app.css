@@ -1,9 +1,52 @@
 @import 'tailwindcss';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.vue';
+@source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --color-paper: #F5F2EB;
+    --color-ivory: #FFFDF9;
+    --color-sand: #EAE5D9;
+    --color-line: #DED8CA;
+    --color-ink: #121210;
+    --color-graphite: #5E5B52;
+    --color-vermilion: #FF4422;
+    --color-vermilion-dark: #E03516;
+    --color-vermilion-soft: #FFF0ED;
+    --color-forest: #0B6E4F;
+    --color-forest-soft: #E7F5F0;
+}
+
+body {
+    background-color: #F5F2EB;
+    color: #121210;
+    font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+.font-display {
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: -0.025em;
+}
+
+.bg-editorial-dark {
+    background-color: #121210;
+    background-image:
+        radial-gradient(circle at 85% 15%, rgba(255, 68, 34, 0.18), transparent 45%),
+        radial-gradient(circle at 15% 85%, rgba(11, 110, 79, 0.2), transparent 45%);
+}
+
+.ticket-perf {
+    position: relative;
+    border-top: 2px dashed #DED8CA;
+}
+@media (min-width: 768px) {
+    .ticket-perf {
+        border-top: 0;
+        border-left: 2px dashed #DED8CA;
+    }
 }

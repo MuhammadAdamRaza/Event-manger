@@ -13,15 +13,16 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class BookingController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $bookings = Booking::with(['ticketType.event:id,title,venue,starts_at', 'tickets'])
+        $bookings = Booking::with(['ticketType.event:id,title,category,image_url,venue,city,starts_at,ends_at', 'tickets'])
             ->where('user_id', $request->user()->id)
             ->latest()
-            ->paginate(15);
+            ->paginate(20);
 
         return response()->json($bookings);
     }
@@ -94,6 +95,16 @@ class BookingController extends Controller
         return response($pdfBinary, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => "attachment; filename=\"tickets-booking-{$booking->id}.pdf\"",
+        ]);
+    }
+
+    public function ticketQr(string $token): Response
+    {
+        $svg = QrCode::format('svg')->size(220)->margin(1)->generate($token);
+
+        return response((string) $svg, 200, [
+            'Content-Type' => 'image/svg+xml',
+            'Cache-Control' => 'public, max-age=86400',
         ]);
     }
 }
