@@ -26,7 +26,9 @@ Route::get('/tickets/{token}/qr', [BookingController::class, 'ticketQr'])->where
 
 Route::middleware(['auth:sanctum', 'role:organizer'])->group(function () {
     Route::get('/organizer/events', [EventController::class, 'myEvents']);
-    Route::post('/events', [EventController::class, 'store']);
+    Route::get('/organizer/pending-events', [EventController::class, 'pending']);
+    Route::post('/events/{event}/approve', [EventController::class, 'approve']);
+    Route::post('/events/{event}/reject', [EventController::class, 'reject']);
     Route::put('/events/{event}', [EventController::class, 'update']);
     Route::patch('/events/{event}', [EventController::class, 'update']);
     Route::delete('/events/{event}', [EventController::class, 'destroy']);
@@ -38,8 +40,11 @@ Route::middleware(['auth:sanctum', 'role:organizer'])->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/my-events', [EventController::class, 'mySubmissions']);
+    Route::post('/events', [EventController::class, 'store']);
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::post('/payments/intent', [BookingController::class, 'createPaymentIntent'])->middleware('throttle:bookings');
+    Route::post('/payments/checkout-session', [BookingController::class, 'createCheckoutSession'])->middleware('throttle:bookings');
     Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
     Route::get('/bookings/{booking}', [BookingController::class, 'show']);
     Route::delete('/bookings/{booking}', [BookingController::class, 'destroy']);

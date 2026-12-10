@@ -4,6 +4,7 @@ import { authStore } from '../services/api';
 import HomeView from '../views/HomeView.vue';
 import EventDetailView from '../views/EventDetailView.vue';
 import TicketsView from '../views/TicketsView.vue';
+import HostEventView from '../views/HostEventView.vue';
 import OrganizerView from '../views/OrganizerView.vue';
 import ScannerView from '../views/ScannerView.vue';
 import LoginView from '../views/auth/LoginView.vue';
@@ -19,6 +20,7 @@ const routes = [
     { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView, meta: { layout: 'auth' } },
     { path: '/reset-password/:token?', name: 'reset-password', component: ResetPasswordView, meta: { layout: 'auth' } },
     { path: '/tickets', name: 'tickets', component: TicketsView, meta: { requiresAuth: true } },
+    { path: '/host-event', name: 'host-event', component: HostEventView, meta: { requiresAuth: true } },
     { path: '/organizer', name: 'organizer', component: OrganizerView, meta: { requiresAuth: true, roles: ['organizer'] } },
     { path: '/scanner', name: 'scanner', component: ScannerView, meta: { requiresAuth: true, roles: ['staff', 'organizer'] } },
 ];

@@ -60,6 +60,40 @@ class BookingController extends Controller
         ]);
     }
 
+    public function createCheckoutSession(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ticket_type_id' => ['required', 'integer', 'exists:ticket_types,id'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $ticketType = TicketType::with('event:id,title')->findOrFail($validated['ticket_type_id']);
+        $unitAmount = max(100, (int) round((float) $ticketType->price * 100));
+
+        $stripe = new \Stripe\StripeClient((string) config('services.stripe.secret'));
+        $session = $stripe->checkout->sessions->create([
+            'mode' => 'payment',
+            'customer_email' => $request->user()->email,
+            'line_items' => [[
+                'price_data' => [
+                    'currency' => 'pkr',
+                    'unit_amount' => $unitAmount,
+                    'product_data' => [
+                        'name' => ($ticketType->event?->title ?? 'Event') . ' — ' . $ticketType->name,
+                    ],
+                ],
+                'quantity' => $validated['quantity'],
+            ]],
+            'success_url' => url('/tickets?checkout=success&session_id={CHECKOUT_SESSION_ID}&ticket_type_id=' . $ticketType->id . '&quantity=' . $validated['quantity']),
+            'cancel_url' => url('/events/' . $ticketType->event_id . '?checkout=cancelled'),
+        ]);
+
+        return response()->json([
+            'id' => $session->id,
+            'url' => $session->url,
+        ]);
+    }
+
     public function store(StoreBookingRequest $request): JsonResponse
     {
         $validated = $request->validated();

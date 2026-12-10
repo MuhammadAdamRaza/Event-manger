@@ -19,7 +19,7 @@ class EventPolicy
 
     public function create(User $user): bool
     {
-        return $user->isOrganizer();
+        return $user->isOrganizer() || $user->isAttendee();
     }
 
     public function update(User $user, Event $event): bool

@@ -103,6 +103,9 @@
                             <RouterLink v-if="isLoggedIn" to="/tickets" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
                                 My Passes
                             </RouterLink>
+                            <RouterLink v-if="isLoggedIn && !isOrganizer" to="/host-event" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
+                                Host Event
+                            </RouterLink>
                             <RouterLink v-if="isOrganizer" to="/organizer" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
                                 Organizer Studio
                             </RouterLink>

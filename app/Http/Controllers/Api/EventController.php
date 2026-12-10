@@ -15,7 +15,8 @@ class EventController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Event::with(['organizer:id,name,email', 'ticketTypes']);
+        $query = Event::with(['organizer:id,name,email', 'ticketTypes'])
+            ->where('status', 'approved');
 
         if ($request->filled('category') && $request->string('category')->toString() !== 'All') {
             $query->where('category', $request->string('category')->toString());
@@ -98,6 +99,7 @@ class EventController extends Controller
             $tiers = $validated['ticket_types'] ?? [];
             unset($validated['ticket_types']);
 
+            $validated['status'] = $request->user()->isOrganizer() ? 'approved' : 'pending';
             $event = $request->user()->events()->create($validated);
 
             foreach ($tiers as $tier) {
@@ -108,6 +110,40 @@ class EventController extends Controller
         });
 
         return response()->json($event->load('ticketTypes'), 201);
+    }
+
+    public function mySubmissions(Request $request): JsonResponse
+    {
+        $events = Event::with('ticketTypes')
+            ->where('organizer_id', $request->user()->id)
+            ->latest()
+            ->get();
+
+        return response()->json(['events' => $events]);
+    }
+
+    public function pending(): JsonResponse
+    {
+        $events = Event::with(['organizer:id,name,email', 'ticketTypes'])
+            ->where('status', 'pending')
+            ->latest()
+            ->get();
+
+        return response()->json(['events' => $events]);
+    }
+
+    public function approve(Event $event): JsonResponse
+    {
+        $event->update(['status' => 'approved']);
+
+        return response()->json($event->fresh(['organizer:id,name,email', 'ticketTypes']));
+    }
+
+    public function reject(Event $event): JsonResponse
+    {
+        $event->update(['status' => 'rejected']);
+
+        return response()->json($event->fresh(['organizer:id,name,email', 'ticketTypes']));
     }
 
     public function show(Event $event): JsonResponse

@@ -144,8 +144,11 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { api, authStore, formatDate, formatMoney, notify } from '../services/api';
 
+const route = useRoute();
+const router = useRouter();
 const bookings = ref([]);
 const loading = ref(true);
 
@@ -188,6 +191,19 @@ async function downloadPdf(bookingId) {
 
 onMounted(async () => {
     try {
+        if (route.query.checkout === 'success' && route.query.session_id && route.query.ticket_type_id) {
+            await api('/api/bookings', {
+                method: 'POST',
+                body: JSON.stringify({
+                    ticket_type_id: Number(route.query.ticket_type_id),
+                    quantity: Number(route.query.quantity || 1),
+                    payment_intent_id: String(route.query.session_id),
+                }),
+            });
+            notify('Stripe payment successful! Your QR passes are ready.');
+            router.replace({ path: '/tickets' });
+        }
+
         const res = await api('/api/bookings');
         bookings.value = res.data || [];
     } catch (err) {

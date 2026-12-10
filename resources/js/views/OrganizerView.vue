@@ -41,6 +41,35 @@
             </div>
         </div>
 
+        <!-- Pending Attendee Event Approvals -->
+        <section v-if="pendingEvents.length" class="mb-10 bg-amber-50/70 border border-amber-300 rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="font-mono text-[10px] uppercase tracking-widest text-amber-800 font-bold">Moderation Queue</div>
+                    <h2 class="font-display text-xl font-bold text-ink">Pending Event Requests ({{ pendingEvents.length }})</h2>
+                </div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+                <div v-for="pe in pendingEvents" :key="pe.id" class="bg-ivory border border-line rounded-2xl p-5 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="font-mono text-[10px] text-graphite mb-1">
+                            Submitted by <strong class="text-ink">{{ pe.organizer?.name }}</strong> • {{ formatDate(pe.starts_at) }}
+                        </div>
+                        <h3 class="font-display text-lg font-bold text-ink">{{ pe.title }}</h3>
+                        <p class="text-xs text-graphite mt-0.5">{{ pe.venue }}<template v-if="pe.city">, {{ pe.city }}</template></p>
+                    </div>
+                    <div class="flex items-center gap-2 pt-2 border-t border-line">
+                        <button type="button" @click="moderateEvent(pe.id, 'approve')" class="flex-1 py-2 rounded-xl bg-forest hover:bg-emerald-800 text-white font-display font-bold text-xs cursor-pointer">
+                            Approve &amp; Publish
+                        </button>
+                        <button type="button" @click="moderateEvent(pe.id, 'reject')" class="flex-1 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-display font-bold text-xs cursor-pointer">
+                            Reject
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <div class="grid lg:grid-cols-12 gap-8 items-start">
             <!-- Left: Launch New Event with Multi-Tier Builder -->
             <section class="lg:col-span-5 bg-ivory border border-line rounded-3xl p-6 shadow-sm">
@@ -198,6 +227,7 @@ const categories = ['Conference', 'Live Music', 'Workshop', 'Tech & AI', 'Arts &
 const loading = ref(true);
 const creating = ref(false);
 const myEvents = ref([]);
+const pendingEvents = ref([]);
 const stats = reactive({
     events_count: 0,
     total_capacity: 0,
@@ -235,9 +265,13 @@ function addTierRow() {
 async function loadStudio() {
     loading.value = true;
     try {
-        const res = await api('/api/organizer/events');
+        const [res, pendingRes] = await Promise.all([
+            api('/api/organizer/events'),
+            api('/api/organizer/pending-events'),
+        ]);
         Object.assign(stats, res.stats || {});
         myEvents.value = res.events || [];
+        pendingEvents.value = pendingRes.events || [];
         for (const ev of myEvents.value) {
             if (!extraTier[ev.id]) {
                 extraTier[ev.id] = { name: '', price: '', capacity: '' };
@@ -247,6 +281,16 @@ async function loadStudio() {
         notify(err.message, 'error');
     } finally {
         loading.value = false;
+    }
+}
+
+async function moderateEvent(eventId, action) {
+    try {
+        await api(`/api/events/${eventId}/${action}`, { method: 'POST' });
+        notify(action === 'approve' ? 'Event approved and published to calendar!' : 'Event rejected.');
+        await loadStudio();
+    } catch (err) {
+        notify(err.message, 'error');
     }
 }
 

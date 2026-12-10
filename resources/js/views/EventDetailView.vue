@@ -141,22 +141,24 @@
                                     </div>
                                 </div>
 
-                                <!-- Stripe Card Element -->
-                                <div v-show="Number(activeTier.price) * quantity > 0" class="space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <label class="font-mono text-[10px] uppercase tracking-wider text-graphite font-bold">Card Details (Stripe Test Mode)</label>
-                                        <span class="font-mono text-[10px] text-ink bg-sand px-2 py-0.5 rounded">4242 •••• 4242</span>
-                                    </div>
-                                    <div id="stripe-card-element" class="p-3.5 rounded-2xl bg-paper border border-line"></div>
-                                </div>
+                                <button
+                                    v-if="Number(activeTier.price) * quantity > 0"
+                                    type="button"
+                                    :disabled="submitting || (activeTier.capacity - activeTier.sold_count) <= 0"
+                                    @click="redirectToStripeCheckout"
+                                    class="w-full py-4 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm tracking-wide transition shadow-lg shadow-vermilion/20 disabled:opacity-50 cursor-pointer"
+                                >
+                                    {{ submitting ? 'Redirecting to Checkout...' : 'Proceed to Pay →' }}
+                                </button>
 
                                 <button
+                                    v-else
                                     type="button"
                                     :disabled="submitting || (activeTier.capacity - activeTier.sold_count) <= 0"
                                     @click="submitBooking"
                                     class="w-full py-4 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm tracking-wide transition shadow-lg shadow-vermilion/20 disabled:opacity-50 cursor-pointer"
                                 >
-                                    {{ submitting ? 'Locking seats & issuing QR passes...' : 'Confirm & Issue QR Passes →' }}
+                                    {{ submitting ? 'Issuing Free Passes...' : 'Confirm Free Pass →' }}
                                 </button>
                             </div>
                         </template>
@@ -246,6 +248,29 @@ async function submitBooking() {
     } catch (err) {
         notify(err.message, 'error');
     } finally {
+        submitting.value = false;
+    }
+}
+
+async function redirectToStripeCheckout() {
+    if (!authStore.token) {
+        router.push({ name: 'login', query: { redirect: route.fullPath } });
+        return;
+    }
+    submitting.value = true;
+    try {
+        const res = await api('/api/payments/checkout-session', {
+            method: 'POST',
+            body: JSON.stringify({
+                ticket_type_id: selectedTierId.value,
+                quantity: quantity.value,
+            }),
+        });
+        if (res.url) {
+            window.location.href = res.url;
+        }
+    } catch (err) {
+        notify(err.message, 'error');
         submitting.value = false;
     }
 }
