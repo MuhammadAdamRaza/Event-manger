@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\TicketTypeController;
 use Illuminate\Support\Facades\Route;
@@ -29,4 +30,10 @@ Route::middleware(['auth:sanctum', 'role:organizer'])->group(function () {
     Route::put('/events/{event}/ticket-types/{ticketType}', [TicketTypeController::class, 'update']);
     Route::patch('/events/{event}/ticket-types/{ticketType}', [TicketTypeController::class, 'update']);
     Route::delete('/events/{event}/ticket-types/{ticketType}', [TicketTypeController::class, 'destroy']);
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/bookings', [BookingController::class, 'index']);
+    Route::post('/bookings', [BookingController::class, 'store']);
+    Route::get('/bookings/{booking}', [BookingController::class, 'show']);
 });

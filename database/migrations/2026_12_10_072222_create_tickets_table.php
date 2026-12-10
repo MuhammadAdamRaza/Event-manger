@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('tickets', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('booking_id')->constrained('bookings')->cascadeOnDelete();
+            $table->foreignId('ticket_type_id')->constrained('ticket_types')->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->uuid('token')->unique();
+            $table->timestamp('checked_in_at')->nullable();
             $table->timestamps();
         });
     }

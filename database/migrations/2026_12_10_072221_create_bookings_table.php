@@ -13,6 +13,11 @@ return new class extends Migration
     {
         Schema::create('bookings', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('ticket_type_id')->constrained('ticket_types')->cascadeOnDelete();
+            $table->unsignedInteger('quantity');
+            $table->decimal('total_amount', 10, 2);
+            $table->string('status')->default('confirmed');
             $table->timestamps();
         });
     }

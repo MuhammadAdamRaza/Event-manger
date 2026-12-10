@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\TicketType;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class BookingController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $bookings = Booking::with(['ticketType.event:id,title,venue,starts_at', 'tickets'])
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->paginate(15);
+
+        return response()->json($bookings);
+    }
+
+    public function show(Request $request, Booking $booking): JsonResponse
+    {
+        if ($booking->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        return response()->json($booking->load(['ticketType.event', 'tickets']));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ticket_type_id' => ['required', 'integer', 'exists:ticket_types,id'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:10'],
+        ]);
+
+        $booking = DB::transaction(function () use ($request, $validated) {
+            /** @var TicketType $ticketType */
+            $ticketType = TicketType::where('id', $validated['ticket_type_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $available = $ticketType->capacity - $ticketType->sold_count;
+
+            if ($available < $validated['quantity']) {
+                throw ValidationException::withMessages([
+                    'quantity' => ["Only {$available} seat(s) remaining for {$ticketType->name}."],
+                ]);
+            }
+
+            $ticketType->increment('sold_count', $validated['quantity']);
+
+            $booking = Booking::create([
+                'user_id' => $request->user()->id,
+                'ticket_type_id' => $ticketType->id,
+                'quantity' => $validated['quantity'],
+                'total_amount' => bcmul((string) $ticketType->price, (string) $validated['quantity'], 2),
+                'status' => 'confirmed',
+            ]);
+
+            $tickets = [];
+            for ($i = 0; $i < $validated['quantity']; $i++) {
+                $tickets[] = [
+                    'ticket_type_id' => $ticketType->id,
+                    'user_id' => $request->user()->id,
+                ];
+            }
+            $booking->tickets()->createMany($tickets);
+
+            return $booking->load(['ticketType.event:id,title,venue,starts_at', 'tickets']);
+        });
+
+        return response()->json($booking, 201);
+    }
+}
