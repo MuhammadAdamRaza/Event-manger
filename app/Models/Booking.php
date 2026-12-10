@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'ticket_type_id', 'quantity', 'total_amount', 'status'])]
+#[Fillable(['user_id', 'ticket_type_id', 'quantity', 'total_amount', 'status', 'payment_intent_id'])]
 class Booking extends Model
 {
     use HasFactory;

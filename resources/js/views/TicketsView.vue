@@ -49,10 +49,15 @@
                 <!-- Left Booking Summary -->
                 <div class="md:col-span-5 p-6 flex flex-col justify-between bg-ivory">
                     <div>
-                        <div class="flex items-center justify-between gap-2 mb-3">
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold uppercase">
-                                Order #SP-{{ String(b.id).padStart(4, '0') }}
-                            </span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono text-[10px] font-bold uppercase">
+                                    Order #SP-{{ String(b.id).padStart(4, '0') }}
+                                </span>
+                                <span v-if="b.payment_intent_id" class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 font-mono text-[10px] font-bold">
+                                    STRIPE PAID
+                                </span>
+                            </div>
                             <span class="font-mono text-xs font-bold text-ink">{{ formatMoney(b.total_amount) }}</span>
                         </div>
 

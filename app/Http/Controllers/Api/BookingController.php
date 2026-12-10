@@ -86,6 +86,7 @@ class BookingController extends Controller
                 'quantity' => $validated['quantity'],
                 'total_amount' => bcmul((string) $ticketType->price, (string) $validated['quantity'], 2),
                 'status' => 'confirmed',
+                'payment_intent_id' => $validated['payment_intent_id'] ?? null,
             ]);
 
             $tickets = [];

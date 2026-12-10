@@ -141,6 +141,15 @@
                                     </div>
                                 </div>
 
+                                <!-- Stripe Card Element -->
+                                <div v-show="Number(activeTier.price) * quantity > 0" class="space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <label class="font-mono text-[10px] uppercase tracking-wider text-graphite font-bold">Card Details (Stripe Test Mode)</label>
+                                        <span class="font-mono text-[10px] text-ink bg-sand px-2 py-0.5 rounded">4242 •••• 4242</span>
+                                    </div>
+                                    <div id="stripe-card-element" class="p-3.5 rounded-2xl bg-paper border border-line"></div>
+                                </div>
+
                                 <button
                                     type="button"
                                     :disabled="submitting || (activeTier.capacity - activeTier.sold_count) <= 0"
@@ -159,6 +168,7 @@
 </template>
 
 <script setup>
+import { loadStripe } from '@stripe/stripe-js';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, authStore, eventCover, formatDate, formatMoney, formatTime, notify } from '../services/api';
@@ -172,6 +182,9 @@ const selectedTierId = ref(null);
 const quantity = ref(1);
 const submitting = ref(false);
 const confirmedBooking = ref(null);
+
+let stripe = null;
+let cardElement = null;
 
 const tiers = computed(() => event.value?.ticket_types || []);
 const activeTier = computed(() => tiers.value.find(t => t.id === selectedTierId.value) || null);
@@ -205,7 +218,18 @@ async function submitBooking() {
                     quantity: quantity.value,
                 }),
             });
-            paymentIntentId = intentRes.intent?.id || null;
+
+            if (intentRes.intent?.provider === 'stripe' && stripe && cardElement) {
+                const { error, paymentIntent } = await stripe.confirmCardPayment(intentRes.intent.client_secret, {
+                    payment_method: { card: cardElement },
+                });
+                if (error) {
+                    throw new Error(error.message || 'Card payment failed.');
+                }
+                paymentIntentId = paymentIntent.id;
+            } else {
+                paymentIntentId = intentRes.intent?.id || null;
+            }
         }
 
         const booking = await api('/api/bookings', {
@@ -252,5 +276,25 @@ async function loadEvent() {
     }
 }
 
-onMounted(loadEvent);
+onMounted(async () => {
+    await loadEvent();
+    const key = import.meta.env.VITE_STRIPE_KEY;
+    if (key) {
+        stripe = await loadStripe(key);
+        if (stripe) {
+            const elements = stripe.elements();
+            cardElement = elements.create('card', {
+                style: {
+                    base: {
+                        fontSize: '14px',
+                        color: '#121210',
+                        fontFamily: '"DM Sans", sans-serif',
+                    },
+                },
+            });
+            const mountEl = document.getElementById('stripe-card-element');
+            if (mountEl) cardElement.mount(mountEl);
+        }
+    }
+});
 </script>
