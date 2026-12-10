@@ -1,0 +1,32 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\TicketTypeController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
+    });
+});
+
+Route::get('/events', [EventController::class, 'index']);
+Route::get('/events/{event}', [EventController::class, 'show']);
+Route::get('/events/{event}/ticket-types', [TicketTypeController::class, 'index']);
+
+Route::middleware(['auth:sanctum', 'role:organizer'])->group(function () {
+    Route::post('/events', [EventController::class, 'store']);
+    Route::put('/events/{event}', [EventController::class, 'update']);
+    Route::patch('/events/{event}', [EventController::class, 'update']);
+    Route::delete('/events/{event}', [EventController::class, 'destroy']);
+
+    Route::post('/events/{event}/ticket-types', [TicketTypeController::class, 'store']);
+    Route::put('/events/{event}/ticket-types/{ticketType}', [TicketTypeController::class, 'update']);
+    Route::patch('/events/{event}/ticket-types/{ticketType}', [TicketTypeController::class, 'update']);
+    Route::delete('/events/{event}/ticket-types/{ticketType}', [TicketTypeController::class, 'destroy']);
+});
