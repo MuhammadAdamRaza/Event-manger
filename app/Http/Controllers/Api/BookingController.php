@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\PaymentGateway;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreBookingRequest;
 use App\Mail\BookingTicketsMail;
 use App\Models\Booking;
 use App\Models\TicketType;
@@ -36,12 +38,31 @@ class BookingController extends Controller
         return response()->json($booking->load(['ticketType.event', 'tickets']));
     }
 
-    public function store(Request $request): JsonResponse
+    public function createPaymentIntent(Request $request, PaymentGateway $gateway): JsonResponse
     {
         $validated = $request->validate([
             'ticket_type_id' => ['required', 'integer', 'exists:ticket_types,id'],
             'quantity' => ['required', 'integer', 'min:1', 'max:10'],
         ]);
+
+        $ticketType = TicketType::findOrFail($validated['ticket_type_id']);
+        $amount = (float) bcmul((string) $ticketType->price, (string) $validated['quantity'], 2);
+
+        $intent = $gateway->createIntent($amount, 'pkr', [
+            'user_id' => (string) $request->user()->id,
+            'ticket_type_id' => (string) $ticketType->id,
+            'quantity' => (string) $validated['quantity'],
+        ]);
+
+        return response()->json([
+            'amount' => $amount,
+            'intent' => $intent,
+        ]);
+    }
+
+    public function store(StoreBookingRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
 
         $booking = DB::transaction(function () use ($request, $validated) {
             /** @var TicketType $ticketType */
@@ -96,6 +117,31 @@ class BookingController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => "attachment; filename=\"tickets-booking-{$booking->id}.pdf\"",
         ]);
+    }
+
+    public function destroy(Request $request, Booking $booking): JsonResponse
+    {
+        if ($booking->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        if ($booking->tickets()->whereNotNull('checked_in_at')->exists()) {
+            return response()->json(['message' => 'Cannot cancel a booking that already has checked-in tickets.'], 422);
+        }
+
+        DB::transaction(function () use ($booking) {
+            $ticketType = TicketType::where('id', $booking->ticket_type_id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($ticketType) {
+                $ticketType->decrement('sold_count', min($ticketType->sold_count, $booking->quantity));
+            }
+
+            $booking->delete();
+        });
+
+        return response()->json(['message' => 'Booking cancelled and seats released.']);
     }
 
     public function ticketQr(string $token): Response

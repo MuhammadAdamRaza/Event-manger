@@ -195,11 +195,25 @@ async function submitBooking() {
     }
     submitting.value = true;
     try {
+        let paymentIntentId = null;
+        const total = Number(activeTier.value?.price || 0) * quantity.value;
+        if (total > 0) {
+            const intentRes = await api('/api/payments/intent', {
+                method: 'POST',
+                body: JSON.stringify({
+                    ticket_type_id: selectedTierId.value,
+                    quantity: quantity.value,
+                }),
+            });
+            paymentIntentId = intentRes.intent?.id || null;
+        }
+
         const booking = await api('/api/bookings', {
             method: 'POST',
             body: JSON.stringify({
                 ticket_type_id: selectedTierId.value,
                 quantity: quantity.value,
+                payment_intent_id: paymentIntentId,
             }),
         });
         confirmedBooking.value = booking;

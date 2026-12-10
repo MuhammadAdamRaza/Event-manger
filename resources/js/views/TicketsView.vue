@@ -75,14 +75,24 @@
                         </div>
                     </div>
 
-                    <div class="pt-5 mt-5 border-t border-line flex items-center justify-between gap-3">
+                    <div class="pt-5 mt-5 border-t border-line flex flex-wrap items-center justify-between gap-2">
                         <RouterLink v-if="b.ticket_type?.event?.id" :to="`/events/${b.ticket_type.event.id}`" class="text-xs font-bold text-graphite hover:text-ink">
                             View Event →
                         </RouterLink>
-                        <button type="button" @click="downloadPdf(b.id)"
-                            class="px-4 py-2.5 rounded-full bg-ink hover:bg-vermilion text-paper font-display font-bold text-xs transition cursor-pointer">
-                            Download Official PDF
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button
+                                v-if="canCancel(b)"
+                                type="button"
+                                @click="cancelBooking(b.id)"
+                                class="px-3.5 py-2 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-display font-bold text-xs transition cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button type="button" @click="downloadPdf(b.id)"
+                                class="px-4 py-2.5 rounded-full bg-ink hover:bg-vermilion text-paper font-display font-bold text-xs transition cursor-pointer">
+                                Download Official PDF
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -137,6 +147,21 @@ const loading = ref(true);
 const allTickets = computed(() => bookings.value.flatMap(b => b.tickets || []));
 const activePassCount = computed(() => allTickets.value.filter(t => !t.checked_in_at).length);
 const checkedInCount = computed(() => allTickets.value.filter(t => Boolean(t.checked_in_at)).length);
+
+function canCancel(booking) {
+    return !(booking.tickets || []).some(t => Boolean(t.checked_in_at));
+}
+
+async function cancelBooking(bookingId) {
+    if (!confirm('Cancel this booking and release your seats?')) return;
+    try {
+        await api(`/api/bookings/${bookingId}`, { method: 'DELETE' });
+        bookings.value = bookings.value.filter(b => b.id !== bookingId);
+        notify('Booking cancelled and seats released.');
+    } catch (err) {
+        notify(err.message, 'error');
+    }
+}
 
 function copyUuid(uuid) {
     navigator.clipboard.writeText(uuid);

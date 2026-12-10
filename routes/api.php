@@ -39,12 +39,14 @@ Route::middleware(['auth:sanctum', 'role:organizer'])->group(function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bookings', [BookingController::class, 'index']);
-    Route::post('/bookings', [BookingController::class, 'store']);
+    Route::post('/payments/intent', [BookingController::class, 'createPaymentIntent'])->middleware('throttle:bookings');
+    Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:bookings');
     Route::get('/bookings/{booking}', [BookingController::class, 'show']);
+    Route::delete('/bookings/{booking}', [BookingController::class, 'destroy']);
     Route::get('/bookings/{booking}/pdf', [BookingController::class, 'downloadPdf']);
 });
 
 Route::middleware(['auth:sanctum', 'role:staff,organizer'])->group(function () {
     Route::get('/check-in/recent', [CheckInController::class, 'recent']);
-    Route::post('/check-in', [CheckInController::class, 'store']);
+    Route::post('/check-in', [CheckInController::class, 'store'])->middleware('throttle:check-in');
 });

@@ -28,8 +28,16 @@
                 <div class="font-display text-3xl font-bold text-vermilion mt-1">{{ formatMoney(stats.gross_revenue) }}</div>
             </div>
             <div class="bg-ivory border border-line rounded-2xl p-5">
-                <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Verified Gate Check-Ins</div>
-                <div class="font-display text-3xl font-bold text-forest mt-1">{{ stats.checked_in_count }}</div>
+                <div class="flex items-center justify-between">
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Verified Gate Check-Ins</div>
+                    <span class="inline-flex items-center gap-1 font-mono text-[10px] text-forest font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> LIVE
+                    </span>
+                </div>
+                <div class="font-display text-3xl font-bold text-forest mt-1">
+                    {{ stats.checked_in_count }}
+                    <span class="text-sm font-mono font-normal text-graphite">({{ checkInRate }}%)</span>
+                </div>
             </div>
         </div>
 
@@ -181,8 +189,9 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { api, formatDate, formatMoney, notify } from '../services/api';
+import { getEcho } from '../services/echo';
 
 const categories = ['Conference', 'Live Music', 'Workshop', 'Tech & AI', 'Arts & Culture'];
 
@@ -195,6 +204,11 @@ const stats = reactive({
     total_sold: 0,
     gross_revenue: 0,
     checked_in_count: 0,
+});
+
+const checkInRate = computed(() => {
+    if (!stats.total_sold) return 0;
+    return Math.min(100, Math.round((stats.checked_in_count / stats.total_sold) * 100));
 });
 
 const extraTier = reactive({});
@@ -284,5 +298,19 @@ async function removeEvent(ev) {
     }
 }
 
-onMounted(loadStudio);
+onMounted(() => {
+    loadStudio();
+    const echo = getEcho();
+    if (echo) {
+        echo.channel('check-ins').listen('.ticket.checked_in', (payload) => {
+            stats.checked_in_count += 1;
+            notify(`Live Check-In: ${payload.ticketSummary?.attendee || 'Guest'} (${payload.ticketSummary?.tier || 'Pass'})`);
+        });
+    }
+});
+
+onBeforeUnmount(() => {
+    const echo = getEcho();
+    if (echo) echo.leave('check-ins');
+});
 </script>

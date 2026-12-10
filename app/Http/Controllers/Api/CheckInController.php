@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\TicketCheckedIn;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CheckInRequest;
 use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class CheckInController extends Controller
 {
@@ -29,11 +30,9 @@ class CheckInController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(CheckInRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'token' => ['required', 'uuid'],
-        ]);
+        $validated = $request->validated();
 
         $updated = Ticket::where('token', $validated['token'])
             ->whereNull('checked_in_at')
@@ -58,6 +57,8 @@ class CheckInController extends Controller
         $ticket = Ticket::with(['user:id,name,email', 'ticketType.event:id,title,venue'])
             ->where('token', $validated['token'])
             ->first();
+
+        TicketCheckedIn::dispatch($ticket);
 
         return response()->json([
             'message' => 'Check-in successful.',
