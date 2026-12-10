@@ -138,7 +138,19 @@
                                 Sign Out
                             </button>
                         </template>
+                        <button @click="mobileMenu = !mobileMenu" class="md:hidden p-2 rounded-xl border border-line bg-ivory text-ink cursor-pointer" aria-label="Toggle Menu">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        </button>
                     </div>
+                </div>
+
+                <!-- Mobile Navigation Drawer -->
+                <div v-if="mobileMenu" class="md:hidden border-t border-line bg-ivory px-4 py-3 space-y-1.5">
+                    <RouterLink @click="mobileMenu = false" to="/" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Calendar</RouterLink>
+                    <RouterLink v-if="isLoggedIn" @click="mobileMenu = false" to="/tickets" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">My Passes</RouterLink>
+                    <RouterLink v-if="isLoggedIn && !isOrganizer" @click="mobileMenu = false" to="/host-event" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Host Event</RouterLink>
+                    <RouterLink v-if="isOrganizer" @click="mobileMenu = false" to="/organizer" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Organizer Studio</RouterLink>
+                    <RouterLink v-if="isStaffOrOrg" @click="mobileMenu = false" to="/scanner" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Gate Scanner</RouterLink>
                 </div>
             </header>
 
@@ -166,12 +178,13 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, authStore, clearSession, notify } from './services/api';
 
 const route = useRoute();
 const router = useRouter();
+const mobileMenu = ref(false);
 
 const isLoggedIn = computed(() => Boolean(authStore.token && authStore.user));
 const isOrganizer = computed(() => isLoggedIn.value && authStore.user?.role === 'organizer');
