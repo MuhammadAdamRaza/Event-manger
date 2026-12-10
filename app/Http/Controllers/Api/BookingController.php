@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\BookingTicketsMail;
 use App\Models\Booking;
 use App\Models\TicketType;
+use App\Services\TicketPdfService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
@@ -74,6 +78,22 @@ class BookingController extends Controller
             return $booking->load(['ticketType.event:id,title,venue,starts_at', 'tickets']);
         });
 
+        Mail::to($request->user())->queue(new BookingTicketsMail($booking));
+
         return response()->json($booking, 201);
+    }
+
+    public function downloadPdf(Request $request, Booking $booking, TicketPdfService $pdfService): Response|JsonResponse
+    {
+        if ($booking->user_id !== $request->user()->id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $pdfBinary = $pdfService->generateForBooking($booking);
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"tickets-booking-{$booking->id}.pdf\"",
+        ]);
     }
 }

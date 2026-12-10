@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\CheckInController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\TicketTypeController;
 use Illuminate\Support\Facades\Route;
@@ -36,4 +37,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::post('/bookings', [BookingController::class, 'store']);
     Route::get('/bookings/{booking}', [BookingController::class, 'show']);
+    Route::get('/bookings/{booking}/pdf', [BookingController::class, 'downloadPdf']);
+});
+
+Route::middleware(['auth:sanctum', 'role:staff,organizer'])->group(function () {
+    Route::post('/check-in', [CheckInController::class, 'store']);
 });
