@@ -9,37 +9,71 @@
     --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-    --color-paper: #F5F2EB;
-    --color-ivory: #FFFDF9;
-    --color-sand: #EAE5D9;
-    --color-line: #DED8CA;
-    --color-ink: #121210;
-    --color-graphite: #5E5B52;
-    --color-vermilion: #FF4422;
-    --color-vermilion-dark: #E03516;
-    --color-vermilion-soft: #FFF0ED;
-    --color-forest: #0B6E4F;
-    --color-forest-soft: #E7F5F0;
+    --color-paper: #F6F4EE;
+    --color-ivory: #FFFFFF;
+    --color-sand: #ECE7DC;
+    --color-line: #E2DDD1;
+    --color-ink: #111110;
+    --color-graphite: #605D55;
+    --color-vermilion: #F03E1E;
+    --color-vermilion-dark: #D43012;
+    --color-vermilion-soft: #FFF1EE;
+    --color-forest: #0A6E4E;
+    --color-forest-soft: #E6F5EF;
+}
+
+html {
+    scroll-behavior: smooth;
 }
 
 body {
-    background-color: #F5F2EB;
-    color: #121210;
+    background-color: #F6F4EE;
+    color: #111110;
     font-family: 'DM Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
 }
 
 .font-display {
     font-family: 'Space Grotesk', sans-serif;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.028em;
 }
 
+/* Rich Architectural Dark Hero with Subtle Grid + Glow */
 .bg-editorial-dark {
-    background-color: #121210;
+    background-color: #0F0F0E;
     background-image:
-        radial-gradient(circle at 85% 15%, rgba(255, 68, 34, 0.18), transparent 45%),
-        radial-gradient(circle at 15% 85%, rgba(11, 110, 79, 0.2), transparent 45%);
+        radial-gradient(circle at 86% 16%, rgba(240, 62, 30, 0.2), transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(10, 110, 78, 0.22), transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
 }
 
+/* Professional Elevation & Inputs */
+.card-elevated {
+    background-color: #FFFFFF;
+    border: 1px solid #E2DDD1;
+    box-shadow: 0 1px 2px rgba(17, 17, 16, 0.03), 0 8px 24px -8px rgba(17, 17, 16, 0.06);
+}
+
+.input-pro {
+    width: 100%;
+    border-radius: 0.875rem;
+    background-color: #F6F4EE;
+    border: 1px solid #E2DDD1;
+    padding: 0.7rem 1rem;
+    font-size: 0.875rem;
+    color: #111110;
+    transition: all 0.18s ease;
+}
+.input-pro:focus {
+    outline: none;
+    background-color: #FFFFFF;
+    border-color: #111110;
+    box-shadow: 0 0 0 4px rgba(17, 17, 16, 0.06);
+}
+
+/* Authentic Boarding-Pass Perforation with Semicircular Notches */
 .ticket-perf {
     position: relative;
     border-top: 2px dashed #DED8CA;
@@ -49,4 +83,50 @@ body {
         border-top: 0;
         border-left: 2px dashed #DED8CA;
     }
+    .ticket-perf::before,
+    .ticket-perf::after {
+        content: '';
+        position: absolute;
+        left: -12px;
+        width: 22px;
+        height: 22px;
+        background-color: #F6F4EE;
+        border: 1px solid #E2DDD1;
+        border-radius: 9999px;
+        z-index: 10;
+    }
+    .ticket-perf::before { top: -12px; }
+    .ticket-perf::after { bottom: -12px; }
+}
+
+/* Vue Page & Modal Transitions */
+.page-enter-active,
+.page-leave-active {
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.page-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
+}
+.page-leave-to {
+    opacity: 0;
+    transform: translateY(-4px);
+}
+
+.drawer-enter-active,
+.drawer-leave-active {
+    transition: opacity 0.24s ease;
+}
+.drawer-enter-from,
+.drawer-leave-to {
+    opacity: 0;
+}
+
+/* Optical Laser Scan Line */
+@keyframes scanline {
+    0%, 100% { top: 10%; opacity: 0.4; }
+    50% { top: 86%; opacity: 1; }
+}
+.animate-scanline {
+    animation: scanline 2.4s ease-in-out infinite;
 }

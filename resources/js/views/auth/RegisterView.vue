@@ -1,22 +1,22 @@
 <template>
-    <div>
-        <div class="mb-7">
-            <span class="inline-block font-mono text-[11px] uppercase tracking-widest text-vermilion font-semibold mb-2">Join StagePass</span>
-            <h1 class="font-display text-3xl sm:text-4xl font-bold text-ink">Create your account</h1>
+    <div class="card-elevated rounded-3xl p-7 sm:p-9">
+        <div class="mb-6">
+            <span class="inline-block font-mono text-[11px] uppercase tracking-widest text-vermilion font-bold mb-2">Get Started</span>
+            <h1 class="font-display text-3xl font-bold text-ink">Create your account</h1>
             <p class="text-sm text-graphite mt-1.5">
                 Already registered?
                 <RouterLink to="/login" class="font-bold text-ink hover:text-vermilion underline underline-offset-4">Sign in</RouterLink>
             </p>
         </div>
 
-        <div v-if="errorMsg" class="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-sm font-semibold">
+        <div v-if="errorMsg" class="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold">
             {{ errorMsg }}
         </div>
 
         <form @submit.prevent="submit" class="space-y-4">
             <div>
-                <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-2">Select Your Role</label>
-                <div class="grid grid-cols-3 gap-2.5">
+                <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-2">Account Type</label>
+                <div class="grid grid-cols-3 gap-2">
                     <button
                         v-for="r in roles"
                         :key="r.value"
@@ -24,7 +24,9 @@
                         @click="role = r.value"
                         :class="[
                             'p-3 rounded-2xl text-left transition cursor-pointer',
-                            role === r.value ? 'border-2 border-ink bg-ink text-paper' : 'border border-line bg-ivory text-ink hover:border-ink',
+                            role === r.value
+                                ? 'border-2 border-ink bg-ink text-paper shadow-xs'
+                                : 'border border-line bg-paper text-ink hover:border-ink/50',
                         ]"
                     >
                         <div class="font-display font-bold text-xs">{{ r.label }}</div>
@@ -35,31 +37,27 @@
 
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Full Name</label>
-                <input v-model="name" type="text" required placeholder="Muhammad Adam Raza"
-                    class="w-full px-4 py-3 rounded-2xl bg-ivory border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                <input v-model="name" type="text" required placeholder="Muhammad Adam Raza" class="input-pro">
             </div>
 
             <div>
                 <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Email Address</label>
-                <input v-model="email" type="email" required placeholder="name@domain.com"
-                    class="w-full px-4 py-3 rounded-2xl bg-ivory border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                <input v-model="email" type="email" required placeholder="name@domain.com" class="input-pro">
             </div>
 
             <div class="grid sm:grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Password</label>
-                    <input v-model="password" type="password" required minlength="8" placeholder="Min. 8 chars"
-                        class="w-full px-4 py-3 rounded-2xl bg-ivory border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                    <input v-model="password" type="password" required minlength="8" placeholder="Min. 8 chars" class="input-pro">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Confirm</label>
-                    <input v-model="passwordConfirmation" type="password" required minlength="8" placeholder="Repeat password"
-                        class="w-full px-4 py-3 rounded-2xl bg-ivory border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                    <input v-model="passwordConfirmation" type="password" required minlength="8" placeholder="Repeat password" class="input-pro">
                 </div>
             </div>
 
             <button :disabled="loading" type="submit"
-                class="w-full py-4 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm tracking-wide transition disabled:opacity-60 mt-2 cursor-pointer">
+                class="w-full py-3.5 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm tracking-wide transition disabled:opacity-60 mt-2 cursor-pointer shadow-sm">
                 {{ loading ? 'Creating account...' : 'Create StagePass Account →' }}
             </button>
         </form>

@@ -1,35 +1,57 @@
 <template>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <!-- Studio Header -->
         <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
-                <div class="font-mono text-[11px] uppercase tracking-widest text-vermilion font-semibold">Host Control Center</div>
+                <div class="font-mono text-[11px] uppercase tracking-widest text-vermilion font-bold">Executive Control Center</div>
                 <h1 class="font-display text-3xl sm:text-4xl font-bold text-ink mt-1">Organizer Studio</h1>
-                <p class="text-sm text-graphite mt-1">Publish live experiences, manage promo codes, export attendee CSVs, broadcast updates, and monitor live check-ins.</p>
+                <p class="text-sm text-graphite mt-1">Manage event inventory, promo campaigns, attendee broadcasts, CSV exports, and live gate telemetry.</p>
             </div>
-            <RouterLink to="/scanner" class="px-5 py-2.5 rounded-full bg-ink hover:bg-vermilion text-paper font-display font-bold text-xs transition">
-                Open Gate Scanner →
-            </RouterLink>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <RouterLink to="/scanner" class="px-4 py-2.5 rounded-full border border-line bg-ivory hover:bg-sand text-xs font-bold text-ink transition">
+                    Gate QR Terminal
+                </RouterLink>
+                <button
+                    type="button"
+                    @click="activeWorkspace = activeWorkspace === 'create' ? 'portfolio' : 'create'"
+                    class="px-5 py-2.5 rounded-full bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-xs shadow-sm transition cursor-pointer"
+                >
+                    {{ activeWorkspace === 'create' ? '← Back to Portfolio' : '+ Publish New Event' }}
+                </button>
+            </div>
         </div>
 
-        <!-- KPI Analytics Strip -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-            <div class="bg-ivory border border-line rounded-2xl p-5">
+        <!-- Executive KPI Strip -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div class="card-elevated rounded-2xl p-5">
                 <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Hosted Events</div>
                 <div class="font-display text-3xl font-bold text-ink mt-1">{{ stats.events_count }}</div>
+                <div class="font-mono text-[11px] text-graphite mt-2">Active on public calendar</div>
             </div>
-            <div class="bg-ivory border border-line rounded-2xl p-5">
-                <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Seats Sold / Capacity</div>
+
+            <div class="card-elevated rounded-2xl p-5">
+                <div class="flex items-center justify-between">
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Seat Velocity</div>
+                    <span class="font-mono text-[10px] font-bold text-ink">{{ capacityFillRate }}%</span>
+                </div>
                 <div class="font-display text-3xl font-bold text-ink mt-1">
                     {{ stats.total_sold }} <span class="text-base font-normal text-graphite">/ {{ stats.total_capacity }}</span>
                 </div>
+                <div class="h-1.5 rounded-full bg-sand overflow-hidden mt-2.5">
+                    <div class="h-full rounded-full bg-ink transition-all" :style="{ width: capacityFillRate + '%' }"></div>
+                </div>
             </div>
-            <div class="bg-ivory border border-line rounded-2xl p-5">
+
+            <div class="card-elevated rounded-2xl p-5">
                 <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Gross Box Office</div>
                 <div class="font-display text-3xl font-bold text-vermilion mt-1">{{ formatMoney(stats.gross_revenue) }}</div>
+                <div class="font-mono text-[11px] text-graphite mt-2">Confirmed net bookings</div>
             </div>
-            <div class="bg-ivory border border-line rounded-2xl p-5">
+
+            <div class="card-elevated rounded-2xl p-5">
                 <div class="flex items-center justify-between">
-                    <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Verified Gate Check-Ins</div>
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Gate Check-Ins</div>
                     <span class="inline-flex items-center gap-1 font-mono text-[10px] text-forest font-bold">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> LIVE
                     </span>
@@ -38,29 +60,73 @@
                     {{ stats.checked_in_count }}
                     <span class="text-sm font-mono font-normal text-graphite">({{ checkInRate }}%)</span>
                 </div>
+                <div class="h-1.5 rounded-full bg-sand overflow-hidden mt-2.5">
+                    <div class="h-full rounded-full bg-forest transition-all" :style="{ width: checkInRate + '%' }"></div>
+                </div>
             </div>
         </div>
 
-        <!-- Pending Attendee Event Approvals -->
-        <section v-if="pendingEvents.length" class="mb-10 bg-amber-50/70 border border-amber-300 rounded-3xl p-6 space-y-4">
-            <div>
-                <div class="font-mono text-[10px] uppercase tracking-widest text-amber-800 font-bold">Moderation Queue</div>
-                <h2 class="font-display text-xl font-bold text-ink">Pending Event Requests ({{ pendingMeta.total }})</h2>
+        <!-- Workspace Tabs -->
+        <div class="flex items-center gap-2 border-b border-line pb-4 mb-8 overflow-x-auto">
+            <button
+                type="button"
+                @click="activeWorkspace = 'portfolio'"
+                :class="[
+                    'px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer shrink-0',
+                    activeWorkspace === 'portfolio' ? 'bg-ink text-paper shadow-xs' : 'bg-ivory border border-line text-graphite hover:text-ink',
+                ]"
+            >
+                Hosted Schedule ({{ eventsMeta.total }})
+            </button>
+            <button
+                type="button"
+                @click="activeWorkspace = 'create'"
+                :class="[
+                    'px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer shrink-0',
+                    activeWorkspace === 'create' ? 'bg-ink text-paper shadow-xs' : 'bg-ivory border border-line text-graphite hover:text-ink',
+                ]"
+            >
+                Publish Event Builder
+            </button>
+            <button
+                type="button"
+                @click="activeWorkspace = 'moderation'"
+                :class="[
+                    'px-4 py-2 rounded-full text-xs font-bold transition cursor-pointer shrink-0 flex items-center gap-2',
+                    activeWorkspace === 'moderation' ? 'bg-ink text-paper shadow-xs' : 'bg-ivory border border-line text-graphite hover:text-ink',
+                ]"
+            >
+                <span>Community Approvals</span>
+                <span v-if="pendingMeta.total > 0" class="px-1.5 py-0.5 rounded-full bg-vermilion text-white font-mono text-[10px] leading-none">
+                    {{ pendingMeta.total }}
+                </span>
+            </button>
+        </div>
+
+        <!-- TAB 1: MODERATION QUEUE -->
+        <section v-if="activeWorkspace === 'moderation'" class="space-y-4">
+            <div v-if="!pendingEvents.length" class="card-elevated rounded-3xl p-14 text-center">
+                <h3 class="font-display text-xl font-bold text-ink mb-1">Moderation queue is clear</h3>
+                <p class="text-sm text-graphite">All community-submitted event proposals have been reviewed.</p>
             </div>
-            <div class="grid md:grid-cols-2 gap-4">
-                <div v-for="pe in pendingEvents" :key="pe.id" class="bg-ivory border border-line rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div v-else class="grid md:grid-cols-2 gap-5">
+                <div v-for="pe in pendingEvents" :key="pe.id" class="card-elevated rounded-3xl p-6 flex flex-col justify-between gap-4">
                     <div>
-                        <div class="font-mono text-[10px] text-graphite mb-1">
-                            Submitted by <strong class="text-ink">{{ pe.organizer?.name }}</strong> • {{ formatDate(pe.starts_at) }}
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 font-mono text-[10px] font-bold uppercase">Pending Review</span>
+                            <span class="font-mono text-xs text-graphite">{{ formatDate(pe.starts_at) }}</span>
                         </div>
-                        <h3 class="font-display text-lg font-bold text-ink">{{ pe.title }}</h3>
-                        <p class="text-xs text-graphite mt-0.5">{{ pe.venue }}<template v-if="pe.city">, {{ pe.city }}</template></p>
+                        <h3 class="font-display text-xl font-bold text-ink">{{ pe.title }}</h3>
+                        <p class="text-xs text-graphite mt-1">
+                            Submitted by <strong class="text-ink">{{ pe.organizer?.name }}</strong> • {{ pe.venue }}<template v-if="pe.city">, {{ pe.city }}</template>
+                        </p>
+                        <p v-if="pe.description" class="text-xs text-graphite mt-3 line-clamp-2">{{ pe.description }}</p>
                     </div>
-                    <div class="flex items-center gap-2 pt-2 border-t border-line">
-                        <button type="button" @click="moderateEvent(pe.id, 'approve')" class="flex-1 py-2 rounded-xl bg-forest hover:bg-emerald-800 text-white font-display font-bold text-xs cursor-pointer">
+                    <div class="flex items-center gap-2.5 pt-3 border-t border-line">
+                        <button type="button" @click="moderateEvent(pe.id, 'approve')" class="flex-1 py-2.5 rounded-xl bg-forest hover:bg-emerald-800 text-white font-display font-bold text-xs cursor-pointer">
                             Approve &amp; Publish
                         </button>
-                        <button type="button" @click="moderateEvent(pe.id, 'reject')" class="flex-1 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-display font-bold text-xs cursor-pointer">
+                        <button type="button" @click="moderateEvent(pe.id, 'reject')" class="flex-1 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-display font-bold text-xs cursor-pointer">
                             Reject
                         </button>
                     </div>
@@ -69,207 +135,228 @@
             <PaginationBar :meta="pendingMeta" label="pending requests" @change="loadPending" />
         </section>
 
-        <div class="grid lg:grid-cols-12 gap-8 items-start">
-            <!-- Left: Launch New Event with Multi-Tier Builder -->
-            <section class="lg:col-span-5 bg-ivory border border-line rounded-3xl p-6 shadow-sm">
-                <h2 class="font-display text-xl font-bold text-ink mb-1">Publish New Event</h2>
-                <p class="text-xs text-graphite mb-5">Your event and all its ticket tiers will appear immediately on the live calendar.</p>
+        <!-- TAB 2: PUBLISH NEW EVENT BUILDER -->
+        <section v-else-if="activeWorkspace === 'create'" class="card-elevated rounded-3xl p-6 sm:p-8 max-w-3xl">
+            <h2 class="font-display text-2xl font-bold text-ink mb-1">Publish New Experience</h2>
+            <p class="text-sm text-graphite mb-6">Configure event schedule, artwork, and ticket tiers in one transaction.</p>
 
-                <form @submit.prevent="publishEvent" class="space-y-4">
+            <form @submit.prevent="publishEvent" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Event Title</label>
+                    <input v-model="form.title" type="text" required placeholder="e.g. Lahore AI & Cloud Summit 2027" class="input-pro">
+                </div>
+
+                <div class="grid sm:grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Event Title</label>
-                        <input v-model="form.title" type="text" required placeholder="e.g. Lahore AI & Cloud Summit 2027"
-                            class="w-full px-4 py-2.5 rounded-xl bg-paper border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Category</label>
+                        <select v-model="form.category" class="input-pro">
+                            <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+                        </select>
                     </div>
-
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Category</label>
-                            <select v-model="form.category" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-line text-sm text-ink">
-                                <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">City</label>
-                            <select v-model="form.city" class="w-full px-3.5 py-2.5 rounded-xl bg-paper border border-line text-sm text-ink">
-                                <option value="Lahore">Lahore</option>
-                                <option value="Karachi">Karachi</option>
-                                <option value="Islamabad">Islamabad</option>
-                            </select>
-                        </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">City</label>
+                        <select v-model="form.city" class="input-pro">
+                            <option value="Lahore">Lahore</option>
+                            <option value="Karachi">Karachi</option>
+                            <option value="Islamabad">Islamabad</option>
+                        </select>
                     </div>
-
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Venue Name</label>
-                        <input v-model="form.venue" type="text" required placeholder="e.g. Alhamra Arts Council, Hall 1"
-                            class="w-full px-4 py-2.5 rounded-xl bg-paper border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                        <input v-model="form.venue" type="text" required placeholder="Alhamra Hall 1" class="input-pro">
                     </div>
+                </div>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Starts At</label>
-                            <input v-model="form.starts_at" type="datetime-local" required
-                                class="w-full px-3 py-2.5 rounded-xl bg-paper border border-line text-xs text-ink">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Ends At</label>
-                            <input v-model="form.ends_at" type="datetime-local" required
-                                class="w-full px-3 py-2.5 rounded-xl bg-paper border border-line text-xs text-ink">
-                        </div>
-                    </div>
-
+                <div class="grid sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Cover Artwork URL (Optional)</label>
-                        <input v-model="form.image_url" type="url" placeholder="https://images.unsplash.com/..."
-                            class="w-full px-4 py-2.5 rounded-xl bg-paper border border-line focus:border-ink focus:outline-none text-sm text-ink">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Starts At</label>
+                        <input v-model="form.starts_at" type="datetime-local" required class="input-pro">
                     </div>
-
                     <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Description</label>
-                        <textarea v-model="form.description" rows="3" placeholder="Highlight speakers, lineup, and schedule..."
-                            class="w-full px-4 py-2.5 rounded-xl bg-paper border border-line focus:border-ink focus:outline-none text-sm text-ink"></textarea>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Ends At</label>
+                        <input v-model="form.ends_at" type="datetime-local" required class="input-pro">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Cover Artwork URL (Optional)</label>
+                    <input v-model="form.image_url" type="url" placeholder="https://images.unsplash.com/..." class="input-pro">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Description</label>
+                    <textarea v-model="form.description" rows="3" placeholder="Highlight speakers, lineup, and schedule..." class="input-pro"></textarea>
+                </div>
+
+                <div class="pt-4 border-t border-line">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-xs font-bold uppercase tracking-wider text-ink">Ticket Tiers</label>
+                        <button type="button" @click="addTierRow" class="text-xs font-bold text-vermilion hover:underline cursor-pointer">
+                            + Add Another Tier
+                        </button>
                     </div>
 
-                    <!-- Dynamic Ticket Tiers -->
-                    <div class="pt-3 border-t border-line">
-                        <div class="flex items-center justify-between mb-2.5">
-                            <label class="text-xs font-bold uppercase tracking-wider text-ink">Ticket Tiers</label>
-                            <button type="button" @click="addTierRow" class="text-xs font-bold text-vermilion hover:underline cursor-pointer">
-                                + Add Tier
+                    <div class="space-y-2.5">
+                        <div v-for="(tier, idx) in form.ticket_types" :key="idx" class="grid grid-cols-12 gap-2.5 items-center bg-paper p-3 rounded-2xl border border-line">
+                            <input v-model="tier.name" type="text" required placeholder="Tier Name (e.g. VIP)" class="col-span-5 px-3 py-2 rounded-xl bg-ivory border border-line text-xs">
+                            <input v-model.number="tier.price" type="number" min="0" required placeholder="Price (PKR)" class="col-span-3 px-3 py-2 rounded-xl bg-ivory border border-line text-xs">
+                            <input v-model.number="tier.capacity" type="number" min="1" required placeholder="Capacity" class="col-span-3 px-3 py-2 rounded-xl bg-ivory border border-line text-xs">
+                            <button v-if="form.ticket_types.length > 1" type="button" @click="form.ticket_types.splice(idx, 1)" class="col-span-1 text-center text-rose-600 font-bold text-base cursor-pointer">
+                                &times;
                             </button>
                         </div>
-
-                        <div class="space-y-2.5">
-                            <div v-for="(tier, idx) in form.ticket_types" :key="idx" class="grid grid-cols-12 gap-2 items-center bg-paper p-2.5 rounded-xl border border-line">
-                                <input v-model="tier.name" type="text" required placeholder="Tier (e.g. VIP)" class="col-span-5 px-2.5 py-1.5 rounded-lg bg-ivory border border-line text-xs">
-                                <input v-model.number="tier.price" type="number" min="0" required placeholder="Price" class="col-span-3 px-2.5 py-1.5 rounded-lg bg-ivory border border-line text-xs">
-                                <input v-model.number="tier.capacity" type="number" min="1" required placeholder="Seats" class="col-span-3 px-2.5 py-1.5 rounded-lg bg-ivory border border-line text-xs">
-                                <button v-if="form.ticket_types.length > 1" type="button" @click="form.ticket_types.splice(idx, 1)" class="col-span-1 text-center text-rose-600 font-bold cursor-pointer">
-                                    &times;
-                                </button>
-                            </div>
-                        </div>
                     </div>
-
-                    <button :disabled="creating" type="submit"
-                        class="w-full py-3.5 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm transition disabled:opacity-60 cursor-pointer">
-                        {{ creating ? 'Publishing to Calendar...' : 'Publish Event & Ticket Tiers →' }}
-                    </button>
-                </form>
-            </section>
-
-            <!-- Right: My Hosted Events -->
-            <section class="lg:col-span-7 space-y-4">
-                <h2 class="font-display text-xl font-bold text-ink">My Hosted Schedule ({{ eventsMeta.total }})</h2>
-
-                <div v-if="loading" class="p-12 rounded-3xl bg-ivory border border-line text-center font-mono text-xs text-graphite">
-                    LOADING ORGANIZER PORTFOLIO...
                 </div>
 
-                <div v-else-if="!myEvents.length" class="p-12 rounded-3xl bg-ivory border border-line text-center text-sm text-graphite">
-                    You haven't published any events yet. Use the builder on the left to launch your first experience!
+                <button :disabled="creating" type="submit"
+                    class="w-full py-4 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm transition disabled:opacity-60 cursor-pointer shadow-sm">
+                    {{ creating ? 'Publishing to Live Calendar...' : 'Publish Event & Ticket Tiers →' }}
+                </button>
+            </form>
+        </section>
+
+        <!-- TAB 3: HOSTED SCHEDULE PORTFOLIO -->
+        <section v-else class="space-y-5">
+            <!-- Quick Moderation Alert Banner -->
+            <div v-if="pendingMeta.total > 0" class="p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs text-amber-950 font-medium">
+                    <strong>{{ pendingMeta.total }}</strong> community event proposal(s) waiting for your approval.
                 </div>
+                <button type="button" @click="activeWorkspace = 'moderation'" class="px-4 py-1.5 rounded-full bg-ink text-paper text-xs font-bold cursor-pointer">
+                    Review Proposals →
+                </button>
+            </div>
 
-                <div v-for="ev in myEvents" :key="ev.id" class="bg-ivory border border-line rounded-3xl p-6 shadow-sm space-y-4">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="px-2.5 py-0.5 rounded-full bg-sand text-ink font-mono text-[10px] font-bold uppercase">{{ ev.category || 'Conference' }}</span>
-                                <span class="font-mono text-xs text-graphite">{{ formatDate(ev.starts_at) }}</span>
-                            </div>
-                            <RouterLink :to="`/events/${ev.id}`" class="font-display text-xl font-bold text-ink hover:text-vermilion transition">
-                                {{ ev.title }}
-                            </RouterLink>
-                            <div class="text-xs text-graphite mt-0.5">{{ ev.venue }}<template v-if="ev.city">, {{ ev.city }}</template></div>
-                        </div>
+            <div v-if="loading" class="space-y-4">
+                <div v-for="n in 3" :key="n" class="card-elevated rounded-3xl h-48 animate-pulse"></div>
+            </div>
 
-                        <button type="button" @click="removeEvent(ev)" class="px-3.5 py-1.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
-                            Delete
-                        </button>
-                    </div>
+            <div v-else-if="!myEvents.length" class="card-elevated rounded-3xl p-16 text-center">
+                <h3 class="font-display text-2xl font-bold text-ink mb-2">No hosted events yet</h3>
+                <p class="text-sm text-graphite mb-6">Launch your first conference, concert, or workshop in seconds.</p>
+                <button type="button" @click="activeWorkspace = 'create'" class="px-6 py-3 rounded-full bg-vermilion text-white font-display font-bold text-xs cursor-pointer">
+                    + Publish First Event
+                </button>
+            </div>
 
-                    <!-- Organizer Action Toolbar: Attendees/Refunds, CSV Export, Email Broadcast -->
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" @click="openAttendeesModal(ev)"
-                            class="px-3.5 py-1.5 rounded-full bg-paper hover:bg-sand border border-line text-xs font-bold text-ink cursor-pointer">
-                            Attendees &amp; Refunds
-                        </button>
-                        <button type="button" @click="exportCsv(ev)"
-                            class="px-3.5 py-1.5 rounded-full bg-paper hover:bg-sand border border-line text-xs font-bold text-ink cursor-pointer">
-                            Export CSV ↓
-                        </button>
-                        <button type="button" @click="openBroadcastModal(ev)"
-                            class="px-3.5 py-1.5 rounded-full bg-ink hover:bg-vermilion text-paper text-xs font-bold transition cursor-pointer">
-                            Email Broadcast
-                        </button>
-                    </div>
-
-                    <!-- Tiers Breakdown -->
-                    <div class="space-y-2 pt-2 border-t border-line">
-                        <div v-for="tt in (ev.ticket_types || [])" :key="tt.id" class="flex items-center justify-between text-xs bg-paper px-3.5 py-2.5 rounded-xl border border-line">
+            <div v-else class="space-y-5">
+                <div v-for="(ev, idx) in myEvents" :key="ev.id" class="card-elevated rounded-3xl p-6 space-y-5">
+                    <!-- Event Top Row -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <img :src="eventCover(ev, idx)" :alt="ev.title" class="w-20 h-20 rounded-2xl object-cover bg-sand shrink-0 hidden sm:block">
                             <div>
-                                <span class="font-bold text-ink">{{ tt.name }}</span>
-                                <span class="font-mono text-graphite ml-2">{{ formatMoney(tt.price) }}</span>
+                                <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-paper border border-line text-ink font-mono text-[10px] font-bold uppercase">{{ ev.category || 'Conference' }}</span>
+                                    <span class="font-mono text-xs text-graphite">{{ formatDate(ev.starts_at) }}</span>
+                                    <span class="font-mono text-xs text-forest font-semibold">• {{ ev.checked_in_count || 0 }} checked in</span>
+                                </div>
+                                <RouterLink :to="`/events/${ev.id}`" class="font-display text-xl font-bold text-ink hover:text-vermilion transition">
+                                    {{ ev.title }}
+                                </RouterLink>
+                                <div class="text-xs text-graphite mt-0.5">{{ ev.venue }}<template v-if="ev.city">, {{ ev.city }}</template></div>
                             </div>
-                            <div class="font-mono font-semibold text-ink">
-                                {{ tt.sold_count }} / {{ tt.capacity }} sold
+                        </div>
+
+                        <!-- Clean Action Pill Toolbar -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                @click="togglePanel(ev.id, 'tiers')"
+                                :class="['px-3.5 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer', openPanel[ev.id] === 'tiers' ? 'bg-ink text-paper border-ink' : 'bg-paper hover:bg-sand border-line text-ink']"
+                            >
+                                + Add Tier
+                            </button>
+                            <button
+                                type="button"
+                                @click="togglePanel(ev.id, 'promos')"
+                                :class="['px-3.5 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer', openPanel[ev.id] === 'promos' ? 'bg-ink text-paper border-ink' : 'bg-paper hover:bg-sand border-line text-ink']"
+                            >
+                                Promo Codes ({{ (ev.promo_codes || []).length }})
+                            </button>
+                            <button type="button" @click="openAttendeesModal(ev)"
+                                class="px-3.5 py-1.5 rounded-full bg-paper hover:bg-sand border border-line text-xs font-bold text-ink cursor-pointer">
+                                Attendees &amp; Refunds
+                            </button>
+                            <button type="button" @click="exportCsv(ev)"
+                                class="px-3.5 py-1.5 rounded-full bg-paper hover:bg-sand border border-line text-xs font-bold text-ink cursor-pointer">
+                                CSV ↓
+                            </button>
+                            <button type="button" @click="openBroadcastModal(ev)"
+                                class="px-3.5 py-1.5 rounded-full bg-vermilion-soft hover:bg-vermilion hover:text-white text-vermilion border border-vermilion/20 text-xs font-bold transition cursor-pointer">
+                                Broadcast
+                            </button>
+                            <button type="button" @click="askRemoveEvent(ev)"
+                                class="px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Ticket Tiers Visual Progress Grid -->
+                    <div class="grid sm:grid-cols-2 gap-3 pt-4 border-t border-line">
+                        <div v-for="tt in (ev.ticket_types || [])" :key="tt.id" class="p-3.5 rounded-2xl bg-paper border border-line space-y-2">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold text-ink">{{ tt.name }} <span class="font-mono font-normal text-graphite">({{ formatMoney(tt.price) }})</span></span>
+                                <span class="font-mono font-bold text-ink">{{ tt.sold_count }} / {{ tt.capacity }}</span>
+                            </div>
+                            <div class="h-1.5 rounded-full bg-sand overflow-hidden">
+                                <div class="h-full rounded-full bg-ink" :style="{ width: Math.min(100, Math.round((tt.sold_count / Math.max(1, tt.capacity)) * 100)) + '%' }"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Quick Add Extra Tier Inline -->
-                    <form @submit.prevent="addSingleTier(ev.id)" class="flex flex-wrap gap-2 pt-1">
-                        <input v-model="extraTier[ev.id].name" type="text" required placeholder="New tier name" class="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-paper border border-line text-xs">
-                        <input v-model.number="extraTier[ev.id].price" type="number" min="0" required placeholder="Price" class="w-24 px-3 py-2 rounded-xl bg-paper border border-line text-xs">
-                        <input v-model.number="extraTier[ev.id].capacity" type="number" min="1" required placeholder="Seats" class="w-24 px-3 py-2 rounded-xl bg-paper border border-line text-xs">
+                    <!-- Collapsible Panel: Add Ticket Tier -->
+                    <form v-if="openPanel[ev.id] === 'tiers'" @submit.prevent="addSingleTier(ev.id)" class="p-4 rounded-2xl bg-paper border border-line flex flex-wrap gap-2.5 items-center">
+                        <input v-model="extraTier[ev.id].name" type="text" required placeholder="New tier name (e.g. Late Bird)" class="flex-1 min-w-[160px] px-3.5 py-2 rounded-xl bg-ivory border border-line text-xs">
+                        <input v-model.number="extraTier[ev.id].price" type="number" min="0" required placeholder="Price (PKR)" class="w-28 px-3.5 py-2 rounded-xl bg-ivory border border-line text-xs">
+                        <input v-model.number="extraTier[ev.id].capacity" type="number" min="1" required placeholder="Capacity" class="w-28 px-3.5 py-2 rounded-xl bg-ivory border border-line text-xs">
                         <button type="submit" class="px-4 py-2 rounded-xl bg-ink hover:bg-vermilion text-paper text-xs font-bold transition cursor-pointer">
-                            + Add Tier
+                            Save Tier
                         </button>
                     </form>
 
-                    <!-- Promo Codes Section -->
-                    <div class="pt-3 border-t border-line space-y-2.5">
-                        <div class="font-mono text-[10px] uppercase tracking-wider text-graphite font-bold">
-                            Promo Codes ({{ (ev.promo_codes || []).length }})
-                        </div>
+                    <!-- Collapsible Panel: Promo Codes Manager -->
+                    <div v-if="openPanel[ev.id] === 'promos'" class="p-4 rounded-2xl bg-paper border border-line space-y-3">
                         <div v-if="(ev.promo_codes || []).length" class="flex flex-wrap gap-2">
                             <div
                                 v-for="pc in ev.promo_codes"
                                 :key="pc.id"
-                                class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-950 font-mono text-[11px]"
+                                class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ivory border border-line text-ink font-mono text-xs shadow-2xs"
                             >
-                                <strong>{{ pc.code }}</strong>
-                                <span>{{ pc.discount_type === 'percent' ? `${pc.discount_value}%` : formatMoney(pc.discount_value) }}</span>
+                                <strong class="text-vermilion">{{ pc.code }}</strong>
+                                <span>{{ pc.discount_type === 'percent' ? `${pc.discount_value}% OFF` : `${formatMoney(pc.discount_value)} OFF` }}</span>
                                 <span class="text-graphite">({{ pc.used_count }}/{{ pc.max_uses ?? '∞' }})</span>
-                                <button type="button" @click="deletePromo(ev.id, pc.id)" class="text-rose-600 font-bold cursor-pointer">&times;</button>
+                                <button type="button" @click="deletePromo(ev.id, pc.id)" class="text-rose-600 hover:text-rose-800 font-bold ml-1 cursor-pointer">&times;</button>
                             </div>
                         </div>
+                        <p v-else class="text-xs text-graphite">No promo codes created for this event yet.</p>
 
-                        <form @submit.prevent="createPromo(ev.id)" class="flex flex-wrap gap-2">
-                            <input v-model="promoForm[ev.id].code" type="text" required placeholder="CODE20" class="w-28 px-3 py-1.5 rounded-xl bg-paper border border-line font-mono text-xs uppercase">
-                            <select v-model="promoForm[ev.id].discount_type" class="px-2.5 py-1.5 rounded-xl bg-paper border border-line text-xs">
-                                <option value="percent">% Off</option>
-                                <option value="fixed">PKR Off</option>
+                        <form @submit.prevent="createPromo(ev.id)" class="flex flex-wrap gap-2 items-center">
+                            <input v-model="promoForm[ev.id].code" type="text" required placeholder="SAVE20" class="w-32 px-3 py-2 rounded-xl bg-ivory border border-line font-mono text-xs uppercase">
+                            <select v-model="promoForm[ev.id].discount_type" class="px-3 py-2 rounded-xl bg-ivory border border-line text-xs">
+                                <option value="percent">% Discount</option>
+                                <option value="fixed">PKR Fixed</option>
                             </select>
-                            <input v-model.number="promoForm[ev.id].discount_value" type="number" min="1" step="0.01" required placeholder="Value" class="w-20 px-3 py-1.5 rounded-xl bg-paper border border-line text-xs">
-                            <input v-model.number="promoForm[ev.id].max_uses" type="number" min="1" placeholder="Max uses" class="w-24 px-3 py-1.5 rounded-xl bg-paper border border-line text-xs">
-                            <button type="submit" class="px-3.5 py-1.5 rounded-xl border border-ink bg-ivory hover:bg-ink hover:text-paper text-xs font-bold transition cursor-pointer">
-                                + Promo
+                            <input v-model.number="promoForm[ev.id].discount_value" type="number" min="1" step="0.01" required placeholder="Value" class="w-24 px-3 py-2 rounded-xl bg-ivory border border-line text-xs">
+                            <input v-model.number="promoForm[ev.id].max_uses" type="number" min="1" placeholder="Max uses" class="w-28 px-3 py-2 rounded-xl bg-ivory border border-line text-xs">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-ink hover:bg-vermilion text-paper text-xs font-bold transition cursor-pointer">
+                                + Create Code
                             </button>
                         </form>
                     </div>
                 </div>
 
                 <PaginationBar :meta="eventsMeta" label="hosted events" @change="loadStudio" />
-            </section>
-        </div>
+            </div>
+        </section>
 
         <!-- Attendees & Refunds Modal -->
         <div v-if="attendeesModalEvent" @click="attendeesModalEvent = null" class="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4">
             <div @click.stop class="bg-ivory border border-line rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between border-b border-line pb-4">
                     <div>
-                        <div class="font-mono text-[10px] uppercase text-vermilion font-bold">Attendee Roster</div>
+                        <div class="font-mono text-[10px] uppercase text-vermilion font-bold">Attendee Roster &amp; Refunds</div>
                         <h3 class="font-display text-xl font-bold text-ink">{{ attendeesModalEvent.title }}</h3>
                     </div>
                     <button type="button" @click="attendeesModalEvent = null" class="w-9 h-9 rounded-full bg-paper border border-line font-bold cursor-pointer">&times;</button>
@@ -293,7 +380,7 @@
                             <button
                                 v-if="bk.status === 'confirmed' && !(bk.tickets || []).some(t => t.checked_in_at)"
                                 type="button"
-                                @click="issueOrganizerRefund(bk.id)"
+                                @click="askOrganizerRefund(bk)"
                                 class="px-3 py-1.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer"
                             >
                                 Refund
@@ -319,13 +406,11 @@
                 <form @submit.prevent="sendBroadcast" class="space-y-4">
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Email Subject</label>
-                        <input v-model="broadcastForm.subject" type="text" required placeholder="e.g. Doors open at 6:30 PM!"
-                            class="w-full px-4 py-2.5 rounded-xl bg-paper border border-line text-sm text-ink">
+                        <input v-model="broadcastForm.subject" type="text" required placeholder="e.g. Doors open at 6:30 PM!" class="input-pro">
                     </div>
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-ink mb-1.5">Message to All Confirmed Attendees</label>
-                        <textarea v-model="broadcastForm.message" rows="5" required placeholder="Share parking info, gate updates, or schedule changes..."
-                            class="w-full px-4 py-2.5 rounded-xl bg-paper border border-line text-sm text-ink"></textarea>
+                        <textarea v-model="broadcastForm.message" rows="5" required placeholder="Share parking info, gate updates, or schedule changes..." class="input-pro"></textarea>
                     </div>
                     <button :disabled="broadcastBusy" type="submit"
                         class="w-full py-3.5 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm transition disabled:opacity-60 cursor-pointer">
@@ -334,23 +419,40 @@
                 </form>
             </div>
         </div>
+
+        <!-- Custom Confirmation Modal -->
+        <ConfirmModal
+            :open="confirmState.open"
+            :title="confirmState.title"
+            :message="confirmState.message"
+            :confirm-label="confirmState.label"
+            :danger="confirmState.danger"
+            @cancel="confirmState.open = false"
+            @confirm="runConfirmedAction"
+        />
     </div>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import ConfirmModal from '../components/ConfirmModal.vue';
 import PaginationBar from '../components/PaginationBar.vue';
-import { api, authStore, formatDate, formatMoney, notify } from '../services/api';
+import { api, authStore, eventCover, formatDate, formatMoney, notify } from '../services/api';
 import { getEcho } from '../services/echo';
 
 const categories = ['Conference', 'Live Music', 'Workshop', 'Tech & AI', 'Arts & Culture'];
 
+const activeWorkspace = ref('portfolio');
 const loading = ref(true);
 const creating = ref(false);
 const myEvents = ref([]);
 const eventsMeta = ref({ current_page: 1, last_page: 1, total: 0, from: 0, to: 0 });
 const pendingEvents = ref([]);
 const pendingMeta = ref({ current_page: 1, last_page: 1, total: 0, from: 0, to: 0 });
+
+const openPanel = reactive({});
+const extraTier = reactive({});
+const promoForm = reactive({});
 
 const stats = reactive({
     events_count: 0,
@@ -360,13 +462,15 @@ const stats = reactive({
     checked_in_count: 0,
 });
 
+const capacityFillRate = computed(() => {
+    if (!stats.total_capacity) return 0;
+    return Math.min(100, Math.round((stats.total_sold / stats.total_capacity) * 100));
+});
+
 const checkInRate = computed(() => {
     if (!stats.total_sold) return 0;
     return Math.min(100, Math.round((stats.checked_in_count / stats.total_sold) * 100));
 });
-
-const extraTier = reactive({});
-const promoForm = reactive({});
 
 const attendeesModalEvent = ref(null);
 const attendeesLoading = ref(false);
@@ -376,6 +480,15 @@ const attendeesMeta = ref({ current_page: 1, last_page: 1, total: 0, from: 0, to
 const broadcastModalEvent = ref(null);
 const broadcastBusy = ref(false);
 const broadcastForm = reactive({ subject: '', message: '' });
+
+const confirmState = reactive({
+    open: false,
+    title: '',
+    message: '',
+    label: '',
+    danger: true,
+    onConfirm: null,
+});
 
 const form = reactive({
     title: '',
@@ -392,8 +505,23 @@ const form = reactive({
     ],
 });
 
+function togglePanel(eventId, panel) {
+    openPanel[eventId] = openPanel[eventId] === panel ? null : panel;
+}
+
 function addTierRow() {
     form.ticket_types.push({ name: '', price: 1000, capacity: 50 });
+}
+
+async function runConfirmedAction() {
+    const fn = confirmState.onConfirm;
+    confirmState.open = false;
+    if (!fn) return;
+    try {
+        await fn();
+    } catch (err) {
+        notify(err.message, 'error');
+    }
 }
 
 async function loadStudio(page = 1) {
@@ -402,15 +530,16 @@ async function loadStudio(page = 1) {
         const res = await api(`/api/organizer/events?page=${page}&per_page=4`);
         Object.assign(stats, res.stats || {});
         const paged = res.events || {};
-        myEvents.value = Array.isArray(paged) ? paged : (paged.data || []);
+        const items = Array.isArray(paged) ? paged : (Array.isArray(paged.data) ? paged.data : []);
+        myEvents.value = items;
         eventsMeta.value = {
             current_page: paged.current_page || 1,
             last_page: paged.last_page || 1,
-            total: paged.total || myEvents.value.length,
+            total: paged.total || items.length,
             from: paged.from || 0,
             to: paged.to || 0,
         };
-        for (const ev of myEvents.value) {
+        for (const ev of items) {
             if (!extraTier[ev.id]) extraTier[ev.id] = { name: '', price: '', capacity: '' };
             if (!promoForm[ev.id]) promoForm[ev.id] = { code: '', discount_type: 'percent', discount_value: 20, max_uses: null };
         }
@@ -424,7 +553,7 @@ async function loadStudio(page = 1) {
 async function loadPending(page = 1) {
     try {
         const res = await api(`/api/organizer/pending-events?page=${page}&per_page=4`);
-        pendingEvents.value = res.data || [];
+        pendingEvents.value = Array.isArray(res.data) ? res.data : [];
         pendingMeta.value = {
             current_page: res.current_page || 1,
             last_page: res.last_page || 1,
@@ -441,7 +570,7 @@ async function moderateEvent(eventId, action) {
     try {
         await api(`/api/events/${eventId}/${action}`, { method: 'POST' });
         notify(action === 'approve' ? 'Event approved and published to calendar!' : 'Event rejected.');
-        await Promise.all([loadStudio(eventsMeta.value.current_page), loadPending(pendingMeta.value.current_page)]);
+        await Promise.all([loadStudio(eventsMeta.value.current_page), loadPending(1)]);
     } catch (err) {
         notify(err.message, 'error');
     }
@@ -461,6 +590,7 @@ async function publishEvent() {
         form.venue = '';
         form.description = '';
         form.image_url = '';
+        activeWorkspace.value = 'portfolio';
         await loadStudio(1);
     } catch (err) {
         notify(err.message, 'error');
@@ -477,6 +607,7 @@ async function addSingleTier(eventId) {
         });
         notify('Ticket tier added.');
         extraTier[eventId] = { name: '', price: '', capacity: '' };
+        openPanel[eventId] = null;
         await loadStudio(eventsMeta.value.current_page);
     } catch (err) {
         notify(err.message, 'error');
@@ -534,15 +665,30 @@ async function loadEventAttendees(page = 1) {
     }
 }
 
-async function issueOrganizerRefund(bookingId) {
-    if (!confirm('Refund this attendee booking and release the seats?')) return;
-    try {
-        const res = await api(`/api/bookings/${bookingId}/refund`, { method: 'POST' });
+function askOrganizerRefund(bk) {
+    confirmState.title = `Refund ${bk.user?.name || 'Attendee'}?`;
+    confirmState.message = `Order #SP-${String(bk.id).padStart(4, '0')} (${formatMoney(bk.total_amount)}) will be refunded and seats offered to the waitlist.`;
+    confirmState.label = 'Confirm Refund';
+    confirmState.danger = false;
+    confirmState.onConfirm = async () => {
+        const res = await api(`/api/bookings/${bk.id}/refund`, { method: 'POST' });
         notify(res.message || 'Refund issued.');
         await Promise.all([loadEventAttendees(attendeesMeta.value.current_page), loadStudio(eventsMeta.value.current_page)]);
-    } catch (err) {
-        notify(err.message, 'error');
-    }
+    };
+    confirmState.open = true;
+}
+
+function askRemoveEvent(ev) {
+    confirmState.title = `Delete "${ev.title}"?`;
+    confirmState.message = 'This event and its ticket tiers will be permanently removed from the calendar.';
+    confirmState.label = 'Delete Event';
+    confirmState.danger = true;
+    confirmState.onConfirm = async () => {
+        await api(`/api/events/${ev.id}`, { method: 'DELETE' });
+        notify('Event deleted.');
+        await loadStudio(eventsMeta.value.current_page);
+    };
+    confirmState.open = true;
 }
 
 async function exportCsv(ev) {
@@ -579,17 +725,6 @@ async function sendBroadcast() {
         notify(err.message, 'error');
     } finally {
         broadcastBusy.value = false;
-    }
-}
-
-async function removeEvent(ev) {
-    if (!confirm(`Delete "${ev.title}" permanently?`)) return;
-    try {
-        await api(`/api/events/${ev.id}`, { method: 'DELETE' });
-        notify('Event deleted.');
-        await loadStudio(eventsMeta.value.current_page);
-    } catch (err) {
-        notify(err.message, 'error');
     }
 }
 

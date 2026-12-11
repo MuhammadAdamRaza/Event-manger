@@ -1,50 +1,63 @@
 <template>
     <div class="min-h-screen flex flex-col bg-paper text-ink">
-        <!-- Toast Stack -->
+        <!-- Refined Toast Notification Stack -->
         <div class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0">
             <div
                 v-for="t in authStore.toasts"
                 :key="t.id"
-                :class="[
-                    'pointer-events-auto border-l-4 rounded-2xl px-4 py-3.5 shadow-2xl flex items-start gap-3 bg-ink text-paper',
-                    t.type === 'error' ? 'border-vermilion' : 'border-emerald-400',
-                ]"
+                class="pointer-events-auto rounded-2xl p-4 shadow-2xl border border-white/10 bg-ink text-paper flex items-start gap-3 backdrop-blur-md"
             >
-                <span :class="['w-2.5 h-2.5 rounded-full mt-1.5 shrink-0', t.type === 'error' ? 'bg-vermilion' : 'bg-emerald-400']"></span>
+                <div
+                    :class="[
+                        'w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5',
+                        t.type === 'error' ? 'bg-vermilion/20 text-vermilion' : 'bg-emerald-500/20 text-emerald-400',
+                    ]"
+                >
+                    <svg v-if="t.type === 'error'" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    <svg v-else class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </div>
                 <div class="text-sm font-medium leading-snug flex-1">{{ t.message }}</div>
+                <button @click="dismissToast(t.id)" class="text-neutral-400 hover:text-white text-base leading-none cursor-pointer">&times;</button>
             </div>
         </div>
 
         <!-- Split-Screen Auth Layout -->
         <div v-if="route.meta.layout === 'auth'" class="min-h-screen grid lg:grid-cols-12">
-            <aside class="hidden lg:flex lg:col-span-5 bg-editorial-dark text-paper p-12 flex-col justify-between">
-                <RouterLink to="/" class="inline-flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-vermilion text-white flex items-center justify-center font-display font-bold text-lg">S</div>
+            <aside class="hidden lg:flex lg:col-span-5 bg-editorial-dark text-paper p-12 flex-col justify-between relative overflow-hidden">
+                <RouterLink to="/" class="inline-flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-xl bg-vermilion text-white flex items-center justify-center shadow-lg shadow-vermilion/25">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
+                        </svg>
+                    </div>
                     <div>
                         <span class="font-display font-bold text-xl tracking-tight block leading-none">STAGEPASS</span>
-                        <span class="font-mono text-[10px] uppercase tracking-widest text-neutral-400 block mt-0.5">Live Culture</span>
+                        <span class="font-mono text-[10px] uppercase tracking-widest text-neutral-400 block mt-0.5">Live Culture &amp; Box Office</span>
                     </div>
                 </RouterLink>
 
                 <div class="my-auto py-8">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 font-mono text-[11px] uppercase tracking-wider text-amber-200 mb-6">
-                        <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span> Official Digital Passports
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/8 border border-white/15 font-mono text-[11px] uppercase tracking-wider text-amber-200 mb-6">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Verified Digital Ticketing
                     </div>
-                    <h2 class="font-display text-4xl font-bold leading-[1.12] mb-5">Every great night begins at the gate.</h2>
+                    <h2 class="font-display text-4xl font-bold leading-[1.1] mb-5">
+                        Built for flagship conferences, concerts &amp; live stages.
+                    </h2>
                     <p class="text-neutral-400 text-sm leading-relaxed max-w-md mb-8">
-                        Explore flagship conferences, live concerts, and workshops in Schedule, Grid, or Calendar view — with concurrency-safe seat reservations and QR entry passes.
+                        Concurrency-protected seat reservations, Stripe Checkout verification, instant QR PDF passes, and real-time gate check-in telemetry.
                     </p>
-                    <div class="bg-[#1B1B18] border border-white/15 rounded-2xl p-5 max-w-md shadow-2xl">
-                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-dashed border-white/15">
+
+                    <div class="bg-[#181816] border border-white/12 rounded-2xl p-5 max-w-md shadow-2xl">
+                        <div class="flex items-center justify-between pb-3.5 mb-3.5 border-b border-dashed border-white/15">
                             <div>
-                                <div class="font-mono text-[10px] text-vermilion uppercase tracking-widest">VIP ACCESS PASS</div>
-                                <div class="font-display font-bold text-base text-white mt-0.5">Sufi &amp; Soul Under The Stars</div>
+                                <div class="font-mono text-[10px] text-vermilion uppercase tracking-widest font-semibold">EXECUTIVE PASS</div>
+                                <div class="font-display font-bold text-base text-white mt-0.5">Pakistan AI &amp; Cloud Summit</div>
                             </div>
-                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-mono text-[10px] font-semibold">VERIFIED</span>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 font-mono text-[10px] font-bold">STRIPE VERIFIED</span>
                         </div>
                         <div class="flex items-center justify-between font-mono text-xs text-neutral-400">
-                            <span>ALHAMRA ARTS, LAHORE</span>
-                            <span class="text-white font-semibold">GATE A • 20:00</span>
+                            <span>EXPO CENTER, LAHORE</span>
+                            <span class="text-white font-semibold">HALL 2 • 10:00 AM</span>
                         </div>
                     </div>
                 </div>
@@ -57,23 +70,33 @@
 
             <main class="lg:col-span-7 flex flex-col justify-between p-6 sm:p-12 lg:p-16 bg-paper">
                 <div class="flex items-center justify-between">
-                    <RouterLink to="/" class="lg:hidden font-display font-bold text-xl text-ink">STAGEPASS</RouterLink>
-                    <RouterLink to="/" class="text-xs font-mono uppercase tracking-wider text-graphite hover:text-ink ml-auto">← Event Schedule</RouterLink>
+                    <RouterLink to="/" class="lg:hidden inline-flex items-center gap-2 font-display font-bold text-xl text-ink">
+                        <span class="w-8 h-8 rounded-lg bg-ink text-paper flex items-center justify-center text-sm">S</span>
+                        STAGEPASS
+                    </RouterLink>
+                    <RouterLink to="/" class="text-xs font-mono uppercase tracking-wider text-graphite hover:text-ink ml-auto">
+                        ← Explore Schedule
+                    </RouterLink>
                 </div>
                 <div class="w-full max-w-md mx-auto my-auto py-8">
-                    <RouterView />
+                    <RouterView v-slot="{ Component }">
+                        <Transition name="page" mode="out-in">
+                            <component :is="Component" />
+                        </Transition>
+                    </RouterView>
                 </div>
-                <div class="text-xs text-graphite font-mono">StagePass Sanctum Security &amp; Atomic Seat Locking</div>
+                <div class="text-xs text-graphite font-mono">Protected by StagePass Sanctum Auth &amp; Row-Level Seat Locking</div>
             </main>
         </div>
 
         <!-- Primary Storefront & App Layout -->
         <template v-else>
+            <!-- Top Announcement Strip -->
             <div class="bg-ink text-paper text-xs border-b border-white/10">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between">
                     <div class="flex items-center gap-2 font-mono text-[11px] tracking-wide uppercase">
-                        <span class="inline-block w-2 h-2 rounded-full bg-vermilion animate-pulse"></span>
-                        <span>Verified Digital Passes • Instant QR PDF Delivery</span>
+                        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Instant QR Passes • Stripe Protected Checkout • Automatic Waitlist</span>
                     </div>
                     <div class="hidden sm:flex items-center gap-4 text-[11px] text-neutral-400 font-mono">
                         <span>LAHORE</span><span>•</span><span>KARACHI</span><span>•</span><span>ISLAMABAD</span>
@@ -81,60 +104,61 @@
                 </div>
             </div>
 
-            <header class="sticky top-0 z-40 bg-paper/90 backdrop-blur-md border-b border-line">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            <!-- Glass Sticky Header -->
+            <header class="sticky top-0 z-40 bg-paper/90 backdrop-blur-xl border-b border-line">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[76px] flex items-center justify-between gap-4">
                     <div class="flex items-center gap-8">
                         <RouterLink to="/" class="flex items-center gap-3 group">
-                            <div class="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center group-hover:bg-vermilion transition-colors">
+                            <div class="w-10 h-10 rounded-xl bg-ink text-paper flex items-center justify-center group-hover:bg-vermilion transition-colors shadow-sm">
                                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"/>
                                 </svg>
                             </div>
                             <div>
                                 <span class="font-display font-bold text-xl tracking-tight text-ink block leading-none">STAGEPASS</span>
-                                <span class="font-mono text-[10px] uppercase tracking-widest text-graphite block mt-0.5">Event Calendar</span>
+                                <span class="font-mono text-[10px] uppercase tracking-widest text-graphite block mt-0.5">Live Box Office</span>
                             </div>
                         </RouterLink>
 
-                        <nav class="hidden md:flex items-center gap-1.5">
-                            <RouterLink to="/" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
-                                Calendar
+                        <nav class="hidden md:flex items-center gap-1 bg-ivory/80 border border-line rounded-full p-1">
+                            <RouterLink to="/" exact-active-class="bg-ink text-paper shadow-sm" class="px-4 py-1.5 rounded-full text-xs font-bold text-graphite hover:text-ink transition">
+                                Discover
                             </RouterLink>
-                            <RouterLink v-if="isLoggedIn" to="/tickets" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
+                            <RouterLink v-if="isLoggedIn" to="/tickets" active-class="bg-ink text-paper shadow-sm" class="px-4 py-1.5 rounded-full text-xs font-bold text-graphite hover:text-ink transition">
                                 My Passes
                             </RouterLink>
-                            <RouterLink v-if="isLoggedIn && !isOrganizer" to="/host-event" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
+                            <RouterLink v-if="isLoggedIn && !isOrganizer" to="/host-event" active-class="bg-ink text-paper shadow-sm" class="px-4 py-1.5 rounded-full text-xs font-bold text-graphite hover:text-ink transition">
                                 Host Event
                             </RouterLink>
-                            <RouterLink v-if="isOrganizer" to="/organizer" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
+                            <RouterLink v-if="isOrganizer" to="/organizer" active-class="bg-ink text-paper shadow-sm" class="px-4 py-1.5 rounded-full text-xs font-bold text-graphite hover:text-ink transition">
                                 Organizer Studio
                             </RouterLink>
-                            <RouterLink v-if="isStaffOrOrg" to="/scanner" active-class="bg-ink text-paper" class="px-4 py-2 rounded-full text-sm font-semibold hover:bg-sand/70 transition">
-                                Gate Scanner
+                            <RouterLink v-if="isStaffOrOrg" to="/scanner" active-class="bg-ink text-paper shadow-sm" class="px-4 py-1.5 rounded-full text-xs font-bold text-graphite hover:text-ink transition">
+                                Gate Terminal
                             </RouterLink>
                         </nav>
                     </div>
 
                     <div class="flex items-center gap-2.5">
                         <template v-if="!isLoggedIn">
-                            <RouterLink to="/login" class="px-4 py-2.5 rounded-full text-sm font-semibold text-ink hover:bg-sand/80 transition">
+                            <RouterLink to="/login" class="px-4 py-2 rounded-full text-xs font-bold text-ink hover:bg-sand/80 transition">
                                 Sign In
                             </RouterLink>
-                            <RouterLink to="/register" class="px-5 py-2.5 rounded-full text-sm font-semibold bg-vermilion hover:bg-vermilion-dark text-white shadow-sm transition">
-                                Create Account →
+                            <RouterLink to="/register" class="px-5 py-2.5 rounded-full text-xs font-bold bg-vermilion hover:bg-vermilion-dark text-white shadow-sm transition">
+                                Get Started →
                             </RouterLink>
                         </template>
                         <template v-else>
-                            <div class="hidden sm:flex items-center gap-2.5 bg-ivory border border-line rounded-full pl-2 pr-4 py-1.5">
-                                <div class="w-7 h-7 rounded-full bg-ink text-paper font-display font-bold text-xs flex items-center justify-center">
+                            <div class="hidden sm:flex items-center gap-2.5 bg-ivory border border-line rounded-full pl-1.5 pr-4 py-1 shadow-2xs">
+                                <div class="w-7 h-7 rounded-full bg-gradient-to-br from-ink to-neutral-700 text-paper font-display font-bold text-xs flex items-center justify-center">
                                     {{ authStore.user?.name?.charAt(0)?.toUpperCase() || 'U' }}
                                 </div>
                                 <div class="leading-tight">
-                                    <div class="text-xs font-bold text-ink">{{ authStore.user?.name }}</div>
-                                    <div class="font-mono text-[10px] uppercase tracking-wider text-vermilion font-semibold">{{ authStore.user?.role }}</div>
+                                    <div class="text-xs font-bold text-ink max-w-[130px] truncate">{{ authStore.user?.name }}</div>
+                                    <div class="font-mono text-[9px] uppercase tracking-wider text-vermilion font-bold">{{ authStore.user?.role }}</div>
                                 </div>
                             </div>
-                            <button @click="handleLogout" class="px-4 py-2 rounded-full border border-line bg-ivory hover:bg-sand text-xs font-semibold text-ink transition cursor-pointer">
+                            <button @click="handleLogout" class="px-3.5 py-2 rounded-full border border-line bg-ivory hover:bg-sand text-xs font-bold text-ink transition cursor-pointer">
                                 Sign Out
                             </button>
                         </template>
@@ -145,31 +169,68 @@
                 </div>
 
                 <!-- Mobile Navigation Drawer -->
-                <div v-if="mobileMenu" class="md:hidden border-t border-line bg-ivory px-4 py-3 space-y-1.5">
-                    <RouterLink @click="mobileMenu = false" to="/" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Calendar</RouterLink>
-                    <RouterLink v-if="isLoggedIn" @click="mobileMenu = false" to="/tickets" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">My Passes</RouterLink>
-                    <RouterLink v-if="isLoggedIn && !isOrganizer" @click="mobileMenu = false" to="/host-event" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Host Event</RouterLink>
+                <div v-if="mobileMenu" class="md:hidden border-t border-line bg-ivory px-4 py-3 space-y-1.5 shadow-lg">
+                    <RouterLink @click="mobileMenu = false" to="/" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Discover Calendar</RouterLink>
+                    <RouterLink v-if="isLoggedIn" @click="mobileMenu = false" to="/tickets" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">My Passes &amp; Waitlist</RouterLink>
+                    <RouterLink v-if="isLoggedIn && !isOrganizer" @click="mobileMenu = false" to="/host-event" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Host an Event</RouterLink>
                     <RouterLink v-if="isOrganizer" @click="mobileMenu = false" to="/organizer" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Organizer Studio</RouterLink>
-                    <RouterLink v-if="isStaffOrOrg" @click="mobileMenu = false" to="/scanner" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Gate Scanner</RouterLink>
+                    <RouterLink v-if="isStaffOrOrg" @click="mobileMenu = false" to="/scanner" class="block px-4 py-2.5 rounded-xl text-sm font-semibold text-ink hover:bg-sand/70">Gate QR Terminal</RouterLink>
                 </div>
             </header>
 
             <main class="flex-1">
-                <RouterView />
+                <RouterView v-slot="{ Component }">
+                    <Transition name="page" mode="out-in">
+                        <component :is="Component" />
+                    </Transition>
+                </RouterView>
             </main>
 
-            <footer class="bg-ink text-paper mt-20 border-t border-white/10">
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 rounded-lg bg-vermilion text-white font-display font-bold flex items-center justify-center">S</div>
-                        <span class="font-display font-bold text-lg">STAGEPASS</span>
-                        <span class="text-xs text-neutral-400 font-mono ml-2">© {{ new Date().getFullYear() }} LIVE CALENDAR &amp; BOX OFFICE</span>
+            <!-- Multi-Column Editorial Platform Footer -->
+            <footer class="bg-ink text-paper mt-24 border-t border-white/10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/10">
+                        <div class="md:col-span-5 space-y-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-vermilion text-white font-display font-bold flex items-center justify-center">S</div>
+                                <span class="font-display font-bold text-xl tracking-tight">STAGEPASS</span>
+                            </div>
+                            <p class="text-sm text-neutral-400 max-w-sm leading-relaxed">
+                                High-concurrency live event ticketing, interactive calendar discovery, and cryptographic gate verification across Pakistan's premier venues.
+                            </p>
+                            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 font-mono text-[11px] text-emerald-400">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> All Box Office &amp; Gate Systems Operational
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2 space-y-2.5">
+                            <div class="font-mono text-[11px] uppercase tracking-widest text-neutral-500 mb-3">Platform</div>
+                            <RouterLink to="/" class="block text-sm text-neutral-300 hover:text-white transition">Live Schedule</RouterLink>
+                            <RouterLink to="/tickets" class="block text-sm text-neutral-300 hover:text-white transition">Pass Wallet</RouterLink>
+                            <RouterLink to="/host-event" class="block text-sm text-neutral-300 hover:text-white transition">Community Hosting</RouterLink>
+                        </div>
+
+                        <div class="md:col-span-2 space-y-2.5">
+                            <div class="font-mono text-[11px] uppercase tracking-widest text-neutral-500 mb-3">Operations</div>
+                            <RouterLink to="/organizer" class="block text-sm text-neutral-300 hover:text-white transition">Organizer Studio</RouterLink>
+                            <RouterLink to="/scanner" class="block text-sm text-neutral-300 hover:text-white transition">QR Gate Scanner</RouterLink>
+                            <RouterLink to="/login" class="block text-sm text-neutral-300 hover:text-white transition">Staff Portal</RouterLink>
+                        </div>
+
+                        <div class="md:col-span-3 space-y-3">
+                            <div class="font-mono text-[11px] uppercase tracking-widest text-neutral-500">Ticketing Standards</div>
+                            <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-neutral-300 space-y-1.5">
+                                <div class="font-semibold text-white">Verified Entry Guarantee</div>
+                                <p class="text-neutral-400 leading-relaxed">
+                                    Stripe Hosted Checkout, row-locked seat inventory, and single-scan UUID gate validation.
+                                </p>
+                            </div>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-6 text-xs font-mono text-neutral-400">
-                        <RouterLink to="/" class="hover:text-white">SCHEDULE</RouterLink>
-                        <RouterLink to="/tickets" class="hover:text-white">PASS WALLET</RouterLink>
-                        <RouterLink to="/organizer" class="hover:text-white">ORGANIZER</RouterLink>
-                        <RouterLink to="/scanner" class="hover:text-white">GATE SCANNER</RouterLink>
+
+                    <div class="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-neutral-500">
+                        <span>© {{ new Date().getFullYear() }} STAGEPASS LIVE. ALL RIGHTS RESERVED.</span>
+                        <span>LAHORE • KARACHI • ISLAMABAD</span>
                     </div>
                 </div>
             </footer>
@@ -189,6 +250,11 @@ const mobileMenu = ref(false);
 const isLoggedIn = computed(() => Boolean(authStore.token && authStore.user));
 const isOrganizer = computed(() => isLoggedIn.value && authStore.user?.role === 'organizer');
 const isStaffOrOrg = computed(() => isLoggedIn.value && ['staff', 'organizer'].includes(authStore.user?.role));
+
+function dismissToast(id) {
+    const idx = authStore.toasts.findIndex(t => t.id === id);
+    if (idx !== -1) authStore.toasts.splice(idx, 1);
+}
 
 async function handleLogout() {
     try {
