@@ -35,9 +35,14 @@
             <div class="lg:col-span-7 space-y-7">
                 <div class="rounded-3xl overflow-hidden border border-line bg-ink relative h-72 sm:h-[400px] shadow-md">
                     <img :src="eventCover(event, 0)" :alt="event.title" class="w-full h-full object-cover">
-                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                    <div class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-ivory/95 backdrop-blur text-ink font-mono text-xs font-bold border border-line shadow-sm">
-                        {{ event.category || 'Live Experience' }}
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent"></div>
+                    <div class="absolute top-4 left-4 flex items-center gap-2">
+                        <span class="px-3.5 py-1.5 rounded-full bg-ivory/95 backdrop-blur text-ink font-mono text-xs font-bold border border-line shadow-sm">
+                            {{ event.category || 'Live Experience' }}
+                        </span>
+                        <span v-if="daysUntilLabel" class="px-3 py-1.5 rounded-full bg-ink/85 backdrop-blur text-amber-300 font-mono text-xs font-bold border border-white/15">
+                            {{ daysUntilLabel }}
+                        </span>
                     </div>
                 </div>
 
@@ -171,6 +176,12 @@
                                             </div>
                                         </div>
                                         <div class="font-mono font-bold text-base text-ink shrink-0">{{ formatMoney(t.price) }}</div>
+                                    </div>
+                                    <div class="mt-3 h-1 rounded-full bg-sand overflow-hidden">
+                                        <div
+                                            :class="['h-full rounded-full transition-all', (t.sold_count / Math.max(1, t.capacity)) > 0.8 ? 'bg-vermilion' : 'bg-ink']"
+                                            :style="{ width: Math.min(100, Math.round((t.sold_count / Math.max(1, t.capacity)) * 100)) + '%' }"
+                                        ></div>
                                     </div>
                                 </div>
                             </div>
@@ -310,6 +321,15 @@ const tiers = computed(() => event.value?.ticket_types || []);
 const activeTier = computed(() => tiers.value.find(t => t.id === selectedTierId.value) || null);
 const availableSeats = computed(() => (activeTier.value ? Math.max(0, activeTier.value.capacity - activeTier.value.sold_count) : 0));
 const subtotal = computed(() => (activeTier.value ? Number(activeTier.value.price) * quantity.value : 0));
+
+const daysUntilLabel = computed(() => {
+    if (!event.value?.starts_at) return '';
+    const diff = Math.ceil((new Date(event.value.starts_at).getTime() - Date.now()) / 86400000);
+    if (diff < 0) return 'Completed';
+    if (diff === 0) return 'Happening Today';
+    if (diff === 1) return 'Starts Tomorrow';
+    return `In ${diff} Days`;
+});
 
 const discountAmount = computed(() => {
     if (!appliedPromo.value || subtotal.value <= 0) return 0;

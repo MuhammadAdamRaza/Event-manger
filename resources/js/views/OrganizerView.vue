@@ -1,67 +1,71 @@
 <template>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <!-- Studio Header -->
-        <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div>
-                <div class="font-mono text-[11px] uppercase tracking-widest text-vermilion font-bold">Executive Control Center</div>
-                <h1 class="font-display text-3xl sm:text-4xl font-bold text-ink mt-1">Organizer Studio</h1>
-                <p class="text-sm text-graphite mt-1">Manage event inventory, promo campaigns, attendee broadcasts, CSV exports, and live gate telemetry.</p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5">
-                <RouterLink to="/scanner" class="px-4 py-2.5 rounded-full border border-line bg-ivory hover:bg-sand text-xs font-bold text-ink transition">
-                    Gate QR Terminal
-                </RouterLink>
-                <button
-                    type="button"
-                    @click="activeWorkspace = activeWorkspace === 'create' ? 'portfolio' : 'create'"
-                    class="px-5 py-2.5 rounded-full bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-xs shadow-sm transition cursor-pointer"
-                >
-                    {{ activeWorkspace === 'create' ? '← Back to Portfolio' : '+ Publish New Event' }}
-                </button>
-            </div>
-        </div>
-
-        <!-- Executive KPI Strip -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div class="card-elevated rounded-2xl p-5">
-                <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Hosted Events</div>
-                <div class="font-display text-3xl font-bold text-ink mt-1">{{ stats.events_count }}</div>
-                <div class="font-mono text-[11px] text-graphite mt-2">Active on public calendar</div>
-            </div>
-
-            <div class="card-elevated rounded-2xl p-5">
-                <div class="flex items-center justify-between">
-                    <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Seat Velocity</div>
-                    <span class="font-mono text-[10px] font-bold text-ink">{{ capacityFillRate }}%</span>
+        <!-- Executive Dark Organizer Studio Header -->
+        <div class="bg-editorial-dark text-paper rounded-3xl p-6 sm:p-9 mb-8 border border-white/10 shadow-xl">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 font-mono text-[10px] uppercase tracking-widest text-amber-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-vermilion"></span> Executive Control Center
+                    </div>
+                    <h1 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">Organizer Studio</h1>
+                    <p class="text-sm text-neutral-300 max-w-2xl">
+                        Manage event inventory, promo campaigns, attendee broadcasts, CSV exports, and live gate telemetry.
+                    </p>
                 </div>
-                <div class="font-display text-3xl font-bold text-ink mt-1">
-                    {{ stats.total_sold }} <span class="text-base font-normal text-graphite">/ {{ stats.total_capacity }}</span>
-                </div>
-                <div class="h-1.5 rounded-full bg-sand overflow-hidden mt-2.5">
-                    <div class="h-full rounded-full bg-ink transition-all" :style="{ width: capacityFillRate + '%' }"></div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <RouterLink to="/scanner" class="px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-bold text-paper transition">
+                        Gate QR Terminal
+                    </RouterLink>
+                    <button
+                        type="button"
+                        @click="activeWorkspace = activeWorkspace === 'create' ? 'portfolio' : 'create'"
+                        class="px-5 py-2.5 rounded-full bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-xs shadow-lg shadow-vermilion/25 transition cursor-pointer"
+                    >
+                        {{ activeWorkspace === 'create' ? '← Back to Portfolio' : '+ Publish New Event' }}
+                    </button>
                 </div>
             </div>
 
-            <div class="card-elevated rounded-2xl p-5">
-                <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Gross Box Office</div>
-                <div class="font-display text-3xl font-bold text-vermilion mt-1">{{ formatMoney(stats.gross_revenue) }}</div>
-                <div class="font-mono text-[11px] text-graphite mt-2">Confirmed net bookings</div>
-            </div>
+            <!-- Executive KPI Strip Inside Dark Header -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-7 pt-6 border-t border-white/10">
+                <div class="rounded-2xl bg-white/6 border border-white/10 p-4">
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Hosted Events</div>
+                    <div class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">{{ stats.events_count }}</div>
+                </div>
 
-            <div class="card-elevated rounded-2xl p-5">
-                <div class="flex items-center justify-between">
-                    <div class="font-mono text-[10px] uppercase tracking-wider text-graphite">Gate Check-Ins</div>
-                    <span class="inline-flex items-center gap-1 font-mono text-[10px] text-forest font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> LIVE
-                    </span>
+                <div class="rounded-2xl bg-white/6 border border-white/10 p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Seat Velocity</div>
+                        <span class="font-mono text-[10px] font-bold text-amber-300">{{ capacityFillRate }}%</span>
+                    </div>
+                    <div class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">
+                        {{ stats.total_sold }} <span class="text-sm font-normal text-neutral-400">/ {{ stats.total_capacity }}</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-white/10 overflow-hidden mt-2">
+                        <div class="h-full rounded-full bg-amber-300 transition-all" :style="{ width: capacityFillRate + '%' }"></div>
+                    </div>
                 </div>
-                <div class="font-display text-3xl font-bold text-forest mt-1">
-                    {{ stats.checked_in_count }}
-                    <span class="text-sm font-mono font-normal text-graphite">({{ checkInRate }}%)</span>
+
+                <div class="rounded-2xl bg-white/6 border border-white/10 p-4">
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Gross Box Office</div>
+                    <div class="font-display text-2xl sm:text-3xl font-bold text-vermilion mt-1">{{ formatMoney(stats.gross_revenue) }}</div>
                 </div>
-                <div class="h-1.5 rounded-full bg-sand overflow-hidden mt-2.5">
-                    <div class="h-full rounded-full bg-forest transition-all" :style="{ width: checkInRate + '%' }"></div>
+
+                <div class="rounded-2xl bg-white/6 border border-white/10 p-4">
+                    <div class="flex items-center justify-between">
+                        <div class="font-mono text-[10px] uppercase tracking-wider text-neutral-400">Gate Check-Ins</div>
+                        <span class="inline-flex items-center gap-1 font-mono text-[10px] text-emerald-300 font-bold">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> LIVE
+                        </span>
+                    </div>
+                    <div class="font-display text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">
+                        {{ stats.checked_in_count }}
+                        <span class="text-xs font-mono font-normal text-neutral-400">({{ checkInRate }}%)</span>
+                    </div>
+                    <div class="h-1.5 rounded-full bg-white/10 overflow-hidden mt-2">
+                        <div class="h-full rounded-full bg-emerald-400 transition-all" :style="{ width: checkInRate + '%' }"></div>
+                    </div>
                 </div>
             </div>
         </div>
