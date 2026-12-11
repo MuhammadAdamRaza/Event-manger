@@ -36,7 +36,8 @@ class EventController extends Controller
             });
         }
 
-        $events = $query->orderBy('starts_at', 'asc')->paginate(24);
+        $perPage = min(24, max(1, (int) $request->integer('per_page', 9)));
+        $events = $query->orderBy('starts_at', 'asc')->paginate($perPage);
 
         return response()->json($events);
     }

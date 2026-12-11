@@ -600,6 +600,43 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Pagination Bar -->
+            <div v-if="pagination.total > 0" class="mt-10 flex flex-wrap items-center justify-between gap-4 bg-ivory border border-line rounded-2xl px-5 py-3.5 shadow-sm">
+                <div class="font-mono text-xs text-graphite">
+                    Showing <strong class="text-ink">{{ pagination.from || 0 }}–{{ pagination.to || 0 }}</strong> of <strong class="text-ink">{{ pagination.total }}</strong> events
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        :disabled="pagination.current_page <= 1"
+                        @click="goToPage(pagination.current_page - 1)"
+                        class="px-3.5 py-2 rounded-xl border border-line bg-paper hover:bg-sand text-xs font-bold text-ink disabled:opacity-40 cursor-pointer"
+                    >
+                        ← Prev
+                    </button>
+                    <button
+                        v-for="p in pagination.last_page"
+                        :key="p"
+                        type="button"
+                        @click="goToPage(p)"
+                        :class="[
+                            'w-9 h-9 rounded-xl font-mono text-xs font-bold transition cursor-pointer',
+                            p === pagination.current_page ? 'bg-ink text-paper' : 'border border-line bg-paper hover:bg-sand text-ink',
+                        ]"
+                    >
+                        {{ p }}
+                    </button>
+                    <button
+                        type="button"
+                        :disabled="pagination.current_page >= pagination.last_page"
+                        @click="goToPage(pagination.current_page + 1)"
+                        class="px-3.5 py-2 rounded-xl border border-line bg-paper hover:bg-sand text-xs font-bold text-ink disabled:opacity-40 cursor-pointer"
+                    >
+                        Next →
+                    </button>
+                </div>
+            </div>
         </section>
 
         <!-- Slide-Over Quick Event Drawer -->
@@ -822,6 +859,13 @@ const selectedCity = ref("All");
 const selectedCategory = ref("All");
 const activeDrawerEvent = ref(null);
 const bookingBusy = ref(false);
+const pagination = ref({
+    current_page: 1,
+    last_page: 1,
+    total: 0,
+    from: 0,
+    to: 0,
+});
 
 const calYear = ref(new Date().getFullYear());
 const calMonth = ref(new Date().getMonth());
@@ -1016,11 +1060,24 @@ function downloadIcs(ev) {
     URL.revokeObjectURL(url);
 }
 
-async function fetchEvents() {
+async function goToPage(page) {
+    if (page < 1 || page > pagination.value.last_page) return;
+    await fetchEvents(page);
+    document.getElementById("calendar-hub")?.scrollIntoView({ behavior: "smooth" });
+}
+
+async function fetchEvents(page = 1) {
     loading.value = true;
     try {
-        const res = await api("/api/events");
+        const res = await api(`/api/events?page=${page}&per_page=4`);
         events.value = res.data || [];
+        pagination.value = {
+            current_page: res.current_page || 1,
+            last_page: res.last_page || 1,
+            total: res.total || events.value.length,
+            from: res.from || 0,
+            to: res.to || 0,
+        };
         if (events.value.length) {
             const d = new Date(events.value[0].starts_at);
             calYear.value = d.getFullYear();
