@@ -103,10 +103,10 @@
             </button>
         </div>
 
-        <!-- TAB 1: MODERATION QUEUE -->
+        <!-- TAB 1: COMMUNITY APPROVALS -->
         <section v-if="activeWorkspace === 'moderation'" class="space-y-4">
             <div v-if="!pendingEvents.length" class="card-elevated rounded-3xl p-14 text-center">
-                <h3 class="font-display text-xl font-bold text-ink mb-1">Moderation queue is clear</h3>
+                <h3 class="font-display text-xl font-bold text-ink mb-1">No pending proposals</h3>
                 <p class="text-sm text-graphite">All community-submitted event proposals have been reviewed.</p>
             </div>
             <div v-else class="grid md:grid-cols-2 gap-5">
@@ -397,7 +397,7 @@
             <div @click.stop class="bg-ivory border border-line rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between border-b border-line pb-3">
                     <div>
-                        <div class="font-mono text-[10px] uppercase text-vermilion font-bold">Queued Attendee Broadcast</div>
+                        <div class="font-mono text-[10px] uppercase text-vermilion font-bold">Attendee Announcement</div>
                         <h3 class="font-display text-xl font-bold text-ink">{{ broadcastModalEvent.title }}</h3>
                     </div>
                     <button type="button" @click="broadcastModalEvent = null" class="w-9 h-9 rounded-full bg-paper border border-line font-bold cursor-pointer">&times;</button>
@@ -414,7 +414,7 @@
                     </div>
                     <button :disabled="broadcastBusy" type="submit"
                         class="w-full py-3.5 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm transition disabled:opacity-60 cursor-pointer">
-                        {{ broadcastBusy ? 'Queueing Broadcast...' : 'Queue Email Broadcast →' }}
+                        {{ broadcastBusy ? 'Sending Broadcast...' : 'Send Email Broadcast →' }}
                     </button>
                 </form>
             </div>
@@ -719,7 +719,7 @@ async function sendBroadcast() {
             method: 'POST',
             body: JSON.stringify(broadcastForm),
         });
-        notify(res.message || 'Broadcast queued!');
+        notify(res.message || 'Broadcast sent!');
         broadcastModalEvent.value = null;
     } catch (err) {
         notify(err.message, 'error');

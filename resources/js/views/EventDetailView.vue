@@ -73,7 +73,7 @@
                     <div class="card-elevated rounded-3xl p-6 sm:p-8 space-y-5">
                         <h2 class="font-display text-xl font-bold text-ink">Experience Overview</h2>
                         <p class="text-graphite text-sm sm:text-base leading-relaxed whitespace-pre-line">
-                            {{ event.description || 'Experience an unforgettable live gathering. Every booking generates individual QR-coded digital passes and an official PDF ticket queued directly to your email.' }}
+                            {{ event.description || 'Experience an unforgettable live gathering. Every booking generates individual QR-coded digital passes and an official PDF ticket sent directly to your email.' }}
                         </p>
 
                         <div class="grid sm:grid-cols-3 gap-3 pt-4 border-t border-line text-xs">
@@ -124,7 +124,7 @@
                                 Order #SP-{{ String(confirmedBooking.id).padStart(4, '0') }} Confirmed!
                             </div>
                             <p class="text-xs leading-relaxed">
-                                Your {{ confirmedBooking.quantity }} seat(s) are locked and your QR PDF ticket has been queued to your email.
+                                Your {{ confirmedBooking.quantity }} seat(s) are reserved and your QR PDF ticket has been sent to your email.
                             </p>
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <RouterLink to="/tickets" class="px-4 py-2 rounded-full bg-ink text-paper text-xs font-bold">

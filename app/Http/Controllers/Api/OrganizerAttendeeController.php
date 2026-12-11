@@ -111,7 +111,7 @@ class OrganizerAttendeeController extends Controller
         }
 
         return response()->json([
-            'message' => "Broadcast email queued for {$recipients->count()} attendee(s).",
+            'message' => "Broadcast email sent to {$recipients->count()} attendee(s).",
             'recipients_count' => $recipients->count(),
         ]);
     }
