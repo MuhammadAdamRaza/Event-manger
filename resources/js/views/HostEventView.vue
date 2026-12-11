@@ -85,9 +85,9 @@
                 </form>
             </section>
 
-            <!-- Right: My Submitted Events & Status -->
+            <!-- Right: My Submitted Events & Status (Paginated) -->
             <section class="lg:col-span-7 space-y-4">
-                <h2 class="font-display text-xl font-bold text-ink">My Hosted Events ({{ submissions.length }})</h2>
+                <h2 class="font-display text-xl font-bold text-ink">My Hosted Events ({{ meta.total }})</h2>
 
                 <div v-if="loading" class="p-12 rounded-3xl bg-ivory border border-line text-center font-mono text-xs text-graphite">
                     LOADING YOUR SUBMISSIONS...
@@ -124,6 +124,8 @@
                         </RouterLink>
                     </div>
                 </div>
+
+                <PaginationBar :meta="meta" label="submissions" @change="loadSubmissions" />
             </section>
         </div>
     </div>
@@ -131,12 +133,14 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
+import PaginationBar from '../components/PaginationBar.vue';
 import { api, formatDate, notify } from '../services/api';
 
 const categories = ['Conference', 'Live Music', 'Workshop', 'Tech & AI', 'Arts & Culture'];
 const loading = ref(true);
 const submitting = ref(false);
 const submissions = ref([]);
+const meta = ref({ current_page: 1, last_page: 1, total: 0, from: 0, to: 0 });
 
 const form = reactive({
     title: '',
@@ -149,11 +153,18 @@ const form = reactive({
     ticket_types: [{ name: 'General Admission', price: 1000, capacity: 50 }],
 });
 
-async function loadSubmissions() {
+async function loadSubmissions(page = 1) {
     loading.value = true;
     try {
-        const res = await api('/api/my-events');
-        submissions.value = res.events || [];
+        const res = await api(`/api/my-events?page=${page}&per_page=5`);
+        submissions.value = res.data || [];
+        meta.value = {
+            current_page: res.current_page || 1,
+            last_page: res.last_page || 1,
+            total: res.total || 0,
+            from: res.from || 0,
+            to: res.to || 0,
+        };
     } catch (err) {
         notify(err.message, 'error');
     } finally {
@@ -172,7 +183,7 @@ async function submitProposal() {
         form.title = '';
         form.venue = '';
         form.description = '';
-        await loadSubmissions();
+        await loadSubmissions(1);
     } catch (err) {
         notify(err.message, 'error');
     } finally {
@@ -180,5 +191,5 @@ async function submitProposal() {
     }
 }
 
-onMounted(loadSubmissions);
+onMounted(() => loadSubmissions(1));
 </script>

@@ -45,19 +45,15 @@ class EventController extends Controller
     public function myEvents(Request $request): JsonResponse
     {
         $user = $request->user();
+        $perPage = min(24, max(1, (int) $request->integer('per_page', 4)));
 
-        $events = Event::with(['ticketTypes'])
-            ->withCount([
-                'tickets as checked_in_count' => fn ($q) => $q->whereNotNull('checked_in_at'),
-            ])
+        $allEvents = Event::with(['ticketTypes'])
             ->where('organizer_id', $user->id)
-            ->orderBy('starts_at', 'asc')
             ->get();
 
-        $ticketTypeIds = $events->pluck('ticketTypes')->flatten()->pluck('id');
-
-        $totalCapacity = (int) $events->pluck('ticketTypes')->flatten()->sum('capacity');
-        $totalSold = (int) $events->pluck('ticketTypes')->flatten()->sum('sold_count');
+        $ticketTypeIds = $allEvents->pluck('ticketTypes')->flatten()->pluck('id');
+        $totalCapacity = (int) $allEvents->pluck('ticketTypes')->flatten()->sum('capacity');
+        $totalSold = (int) $allEvents->pluck('ticketTypes')->flatten()->sum('sold_count');
         $grossRevenue = (float) Booking::whereIn('ticket_type_id', $ticketTypeIds)
             ->where('status', 'confirmed')
             ->sum('total_amount');
@@ -65,15 +61,23 @@ class EventController extends Controller
             ->whereNotNull('checked_in_at')
             ->count();
 
+        $paginated = Event::with(['ticketTypes', 'promoCodes'])
+            ->withCount([
+                'tickets as checked_in_count' => fn ($q) => $q->whereNotNull('checked_in_at'),
+            ])
+            ->where('organizer_id', $user->id)
+            ->orderBy('starts_at', 'asc')
+            ->paginate($perPage);
+
         return response()->json([
             'stats' => [
-                'events_count' => $events->count(),
+                'events_count' => $allEvents->count(),
                 'total_capacity' => $totalCapacity,
                 'total_sold' => $totalSold,
                 'gross_revenue' => round($grossRevenue, 2),
                 'checked_in_count' => $totalCheckedIn,
             ],
-            'events' => $events,
+            'events' => $paginated,
         ]);
     }
 
@@ -115,22 +119,26 @@ class EventController extends Controller
 
     public function mySubmissions(Request $request): JsonResponse
     {
+        $perPage = min(24, max(1, (int) $request->integer('per_page', 5)));
+
         $events = Event::with('ticketTypes')
             ->where('organizer_id', $request->user()->id)
             ->latest()
-            ->get();
+            ->paginate($perPage);
 
-        return response()->json(['events' => $events]);
+        return response()->json($events);
     }
 
-    public function pending(): JsonResponse
+    public function pending(Request $request): JsonResponse
     {
+        $perPage = min(24, max(1, (int) $request->integer('per_page', 4)));
+
         $events = Event::with(['organizer:id,name,email', 'ticketTypes'])
             ->where('status', 'pending')
             ->latest()
-            ->get();
+            ->paginate($perPage);
 
-        return response()->json(['events' => $events]);
+        return response()->json($events);
     }
 
     public function approve(Event $event): JsonResponse

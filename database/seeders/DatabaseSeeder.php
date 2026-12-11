@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\UserRole;
 use App\Models\Booking;
 use App\Models\Event;
+use App\Models\PromoCode;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -49,6 +50,14 @@ class DatabaseSeeder extends Seeder
         );
 
         if (Event::count() > 0) {
+            $firstEvent = Event::orderBy('id')->first();
+            if ($firstEvent) {
+                PromoCode::firstOrCreate(
+                    ['event_id' => $firstEvent->id, 'code' => 'SAVE20'],
+                    ['discount_type' => 'percent', 'discount_value' => 20, 'max_uses' => 50]
+                );
+            }
+
             return;
         }
 

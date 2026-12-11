@@ -8,7 +8,19 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'ticket_type_id', 'quantity', 'total_amount', 'status', 'payment_intent_id'])]
+#[Fillable([
+    'user_id',
+    'ticket_type_id',
+    'promo_code_id',
+    'quantity',
+    'total_amount',
+    'discount_amount',
+    'status',
+    'payment_intent_id',
+    'stripe_session_id',
+    'refund_id',
+    'refunded_at',
+])]
 class Booking extends Model
 {
     use HasFactory;
@@ -18,6 +30,8 @@ class Booking extends Model
         return [
             'quantity' => 'integer',
             'total_amount' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
+            'refunded_at' => 'datetime',
         ];
     }
 
@@ -29,6 +43,11 @@ class Booking extends Model
     public function ticketType(): BelongsTo
     {
         return $this->belongsTo(TicketType::class);
+    }
+
+    public function promoCode(): BelongsTo
+    {
+        return $this->belongsTo(PromoCode::class);
     }
 
     public function tickets(): HasMany

@@ -18,4 +18,13 @@ class MockPaymentGateway implements PaymentGateway
             'provider' => 'mock',
         ];
     }
+
+    public function refund(string $paymentIntentId): array
+    {
+        return [
+            'id' => 're_mock_' . Str::random(16),
+            'status' => 'succeeded',
+            'provider' => 'mock',
+        ];
+    }
 }

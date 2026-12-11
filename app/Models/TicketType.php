@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['event_id', 'name', 'price', 'capacity', 'sold_count'])]
 class TicketType extends Model
@@ -29,5 +30,10 @@ class TicketType extends Model
     public function availableSeats(): int
     {
         return max(0, $this->capacity - $this->sold_count);
+    }
+
+    public function waitlists(): HasMany
+    {
+        return $this->hasMany(Waitlist::class);
     }
 }

@@ -98,18 +98,17 @@
                                 <div
                                     v-for="t in tiers"
                                     :key="t.id"
-                                    @click="(t.capacity - t.sold_count) > 0 && chooseTier(t)"
+                                    @click="chooseTier(t)"
                                     :class="[
-                                        'p-4 rounded-2xl border-2 transition',
-                                        (t.capacity - t.sold_count) <= 0 ? 'opacity-50 cursor-not-allowed bg-paper border-line' : 'cursor-pointer',
+                                        'p-4 rounded-2xl border-2 transition cursor-pointer',
                                         selectedTierId === t.id ? 'border-ink bg-vermilion-soft/40' : 'border-line bg-paper hover:border-ink/50',
                                     ]"
                                 >
                                     <div class="flex items-center justify-between gap-3">
                                         <div>
                                             <div class="font-display font-bold text-base text-ink">{{ t.name }}</div>
-                                            <div class="font-mono text-[11px] text-graphite">
-                                                {{ (t.capacity - t.sold_count) <= 0 ? 'SOLD OUT' : `${t.capacity - t.sold_count} of ${t.capacity} seats left` }}
+                                            <div :class="['font-mono text-[11px]', (t.capacity - t.sold_count) <= 0 ? 'text-vermilion font-bold' : 'text-graphite']">
+                                                {{ (t.capacity - t.sold_count) <= 0 ? 'SOLD OUT — WAITLIST OPEN' : `${t.capacity - t.sold_count} of ${t.capacity} seats left` }}
                                             </div>
                                         </div>
                                         <div class="font-mono font-bold text-base text-ink">{{ formatMoney(t.price) }}</div>
@@ -117,7 +116,23 @@
                                 </div>
                             </div>
 
-                            <div v-if="activeTier" class="pt-4 border-t border-line space-y-4">
+                            <!-- Sold-Out Waitlist Mode -->
+                            <div v-if="activeTier && availableSeats <= 0" class="pt-4 border-t border-line space-y-4">
+                                <div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs leading-relaxed">
+                                    <strong>{{ activeTier.name }}</strong> is currently sold out. Join the waitlist and we will automatically email you the moment a cancellation frees up a seat.
+                                </div>
+                                <button
+                                    type="button"
+                                    :disabled="waitlistBusy"
+                                    @click="joinWaitlist"
+                                    class="w-full py-4 rounded-2xl bg-ink hover:bg-vermilion text-paper font-display font-bold text-sm tracking-wide transition disabled:opacity-50 cursor-pointer"
+                                >
+                                    {{ waitlistBusy ? 'Joining Waitlist...' : 'Join Automatic Waitlist →' }}
+                                </button>
+                            </div>
+
+                            <!-- Active Checkout Mode -->
+                            <div v-else-if="activeTier" class="pt-4 border-t border-line space-y-4">
                                 <div class="flex items-center justify-between">
                                     <div>
                                         <div class="font-display font-bold text-sm text-ink">Pass Quantity</div>
@@ -130,21 +145,58 @@
                                     </div>
                                 </div>
 
+                                <!-- Promo Code Input -->
+                                <div v-if="subtotal > 0" class="space-y-1.5">
+                                    <label class="font-mono text-[10px] uppercase tracking-wider text-graphite font-bold">Promo Code (Optional)</label>
+                                    <div class="flex gap-2">
+                                        <input
+                                            v-model="promoInput"
+                                            type="text"
+                                            placeholder="Enter promo code"
+                                            class="flex-1 px-3.5 py-2.5 rounded-xl bg-paper border border-line focus:border-ink focus:outline-none font-mono text-xs uppercase text-ink"
+                                        >
+                                        <button
+                                            v-if="!appliedPromo"
+                                            type="button"
+                                            :disabled="promoBusy || !promoInput.trim()"
+                                            @click="applyPromo"
+                                            class="px-4 py-2.5 rounded-xl bg-ink hover:bg-vermilion text-paper font-display font-bold text-xs transition disabled:opacity-40 cursor-pointer"
+                                        >
+                                            {{ promoBusy ? '...' : 'Apply' }}
+                                        </button>
+                                        <button
+                                            v-else
+                                            type="button"
+                                            @click="clearPromo"
+                                            class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 font-display font-bold text-xs cursor-pointer"
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
+                                    <div v-if="appliedPromo" class="font-mono text-[11px] text-forest font-bold">
+                                        ✓ Code {{ appliedPromo.code }} applied ({{ appliedPromo.discount_type === 'percent' ? `${appliedPromo.discount_value}% off` : `${formatMoney(appliedPromo.discount_value)} off` }})
+                                    </div>
+                                </div>
+
                                 <div class="bg-paper border border-line rounded-2xl p-4 space-y-2">
                                     <div class="flex justify-between text-xs text-graphite">
                                         <span>{{ activeTier.name }} × {{ quantity }}</span>
-                                        <span class="font-mono">{{ formatMoney(activeTier.price) }} each</span>
+                                        <span class="font-mono">{{ formatMoney(subtotal) }}</span>
+                                    </div>
+                                    <div v-if="discountAmount > 0" class="flex justify-between text-xs text-forest font-semibold">
+                                        <span>Promo Discount ({{ appliedPromo?.code }})</span>
+                                        <span class="font-mono">− {{ formatMoney(discountAmount) }}</span>
                                     </div>
                                     <div class="flex justify-between items-baseline pt-2 border-t border-line">
                                         <span class="font-display font-bold text-sm text-ink">Total Payable</span>
-                                        <span class="font-mono text-xl font-bold text-ink">{{ formatMoney(Number(activeTier.price) * quantity) }}</span>
+                                        <span class="font-mono text-xl font-bold text-ink">{{ formatMoney(finalTotal) }}</span>
                                     </div>
                                 </div>
 
                                 <button
-                                    v-if="Number(activeTier.price) * quantity > 0"
+                                    v-if="finalTotal > 0"
                                     type="button"
-                                    :disabled="submitting || (activeTier.capacity - activeTier.sold_count) <= 0"
+                                    :disabled="submitting"
                                     @click="redirectToStripeCheckout"
                                     class="w-full py-4 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm tracking-wide transition shadow-lg shadow-vermilion/20 disabled:opacity-50 cursor-pointer"
                                 >
@@ -154,7 +206,7 @@
                                 <button
                                     v-else
                                     type="button"
-                                    :disabled="submitting || (activeTier.capacity - activeTier.sold_count) <= 0"
+                                    :disabled="submitting"
                                     @click="submitBooking"
                                     class="w-full py-4 rounded-2xl bg-vermilion hover:bg-vermilion-dark text-white font-display font-bold text-sm tracking-wide transition shadow-lg shadow-vermilion/20 disabled:opacity-50 cursor-pointer"
                                 >
@@ -170,7 +222,6 @@
 </template>
 
 <script setup>
-import { loadStripe } from '@stripe/stripe-js';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { api, authStore, eventCover, formatDate, formatMoney, formatTime, notify } from '../services/api';
@@ -183,13 +234,27 @@ const loading = ref(true);
 const selectedTierId = ref(null);
 const quantity = ref(1);
 const submitting = ref(false);
+const waitlistBusy = ref(false);
 const confirmedBooking = ref(null);
 
-let stripe = null;
-let cardElement = null;
+const promoInput = ref('');
+const promoBusy = ref(false);
+const appliedPromo = ref(null);
 
 const tiers = computed(() => event.value?.ticket_types || []);
 const activeTier = computed(() => tiers.value.find(t => t.id === selectedTierId.value) || null);
+const availableSeats = computed(() => (activeTier.value ? Math.max(0, activeTier.value.capacity - activeTier.value.sold_count) : 0));
+const subtotal = computed(() => (activeTier.value ? Number(activeTier.value.price) * quantity.value : 0));
+
+const discountAmount = computed(() => {
+    if (!appliedPromo.value || subtotal.value <= 0) return 0;
+    if (appliedPromo.value.discount_type === 'percent') {
+        return Math.min(subtotal.value, Math.round(subtotal.value * (Math.min(100, appliedPromo.value.discount_value) / 100) * 100) / 100);
+    }
+    return Math.min(subtotal.value, Number(appliedPromo.value.discount_value));
+});
+
+const finalTotal = computed(() => Math.max(0, Math.round((subtotal.value - discountAmount.value) * 100) / 100));
 
 function chooseTier(t) {
     selectedTierId.value = t.id;
@@ -199,8 +264,54 @@ function chooseTier(t) {
 
 function adjustQty(delta) {
     if (!activeTier.value) return;
-    const left = Math.max(1, activeTier.value.capacity - activeTier.value.sold_count);
+    const left = Math.max(1, availableSeats.value);
     quantity.value = Math.max(1, Math.min(Math.min(10, left), quantity.value + delta));
+}
+
+async function applyPromo() {
+    if (!promoInput.value.trim() || !activeTier.value) return;
+    promoBusy.value = true;
+    try {
+        const res = await api(`/api/events/${event.value.id}/promo-codes/validate`, {
+            method: 'POST',
+            body: JSON.stringify({
+                code: promoInput.value.trim(),
+                ticket_type_id: activeTier.value.id,
+                quantity: quantity.value,
+            }),
+        });
+        appliedPromo.value = res;
+        notify(`Promo code ${res.code} applied!`);
+    } catch (err) {
+        appliedPromo.value = null;
+        notify(err.message, 'error');
+    } finally {
+        promoBusy.value = false;
+    }
+}
+
+function clearPromo() {
+    appliedPromo.value = null;
+    promoInput.value = '';
+}
+
+async function joinWaitlist() {
+    if (!authStore.token) {
+        router.push({ name: 'login', query: { redirect: route.fullPath } });
+        return;
+    }
+    waitlistBusy.value = true;
+    try {
+        const res = await api(`/api/ticket-types/${activeTier.value.id}/waitlist`, {
+            method: 'POST',
+            body: JSON.stringify({ quantity: 1 }),
+        });
+        notify(res.message || 'Added to waitlist!');
+    } catch (err) {
+        notify(err.message, 'error');
+    } finally {
+        waitlistBusy.value = false;
+    }
 }
 
 async function submitBooking() {
@@ -210,39 +321,16 @@ async function submitBooking() {
     }
     submitting.value = true;
     try {
-        let paymentIntentId = null;
-        const total = Number(activeTier.value?.price || 0) * quantity.value;
-        if (total > 0) {
-            const intentRes = await api('/api/payments/intent', {
-                method: 'POST',
-                body: JSON.stringify({
-                    ticket_type_id: selectedTierId.value,
-                    quantity: quantity.value,
-                }),
-            });
-
-            if (intentRes.intent?.provider === 'stripe' && stripe && cardElement) {
-                const { error, paymentIntent } = await stripe.confirmCardPayment(intentRes.intent.client_secret, {
-                    payment_method: { card: cardElement },
-                });
-                if (error) {
-                    throw new Error(error.message || 'Card payment failed.');
-                }
-                paymentIntentId = paymentIntent.id;
-            } else {
-                paymentIntentId = intentRes.intent?.id || null;
-            }
-        }
-
         const booking = await api('/api/bookings', {
             method: 'POST',
             body: JSON.stringify({
                 ticket_type_id: selectedTierId.value,
                 quantity: quantity.value,
-                payment_intent_id: paymentIntentId,
+                promo_code: appliedPromo.value?.code || null,
             }),
         });
         confirmedBooking.value = booking;
+        clearPromo();
         notify(`Order #SP-${String(booking.id).padStart(4, '0')} confirmed!`);
         await loadEvent();
     } catch (err) {
@@ -264,8 +352,13 @@ async function redirectToStripeCheckout() {
             body: JSON.stringify({
                 ticket_type_id: selectedTierId.value,
                 quantity: quantity.value,
+                promo_code: appliedPromo.value?.code || null,
             }),
         });
+        if (res.free) {
+            await submitBooking();
+            return;
+        }
         if (res.url) {
             window.location.href = res.url;
         }
@@ -301,25 +394,5 @@ async function loadEvent() {
     }
 }
 
-onMounted(async () => {
-    await loadEvent();
-    const key = import.meta.env.VITE_STRIPE_KEY;
-    if (key) {
-        stripe = await loadStripe(key);
-        if (stripe) {
-            const elements = stripe.elements();
-            cardElement = elements.create('card', {
-                style: {
-                    base: {
-                        fontSize: '14px',
-                        color: '#121210',
-                        fontFamily: '"DM Sans", sans-serif',
-                    },
-                },
-            });
-            const mountEl = document.getElementById('stripe-card-element');
-            if (mountEl) cardElement.mount(mountEl);
-        }
-    }
-});
+onMounted(loadEvent);
 </script>

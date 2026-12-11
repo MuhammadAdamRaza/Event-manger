@@ -30,4 +30,17 @@ class StripePaymentGateway implements PaymentGateway
             'provider' => 'stripe',
         ];
     }
+
+    public function refund(string $paymentIntentId): array
+    {
+        $refund = $this->client->refunds->create([
+            'payment_intent' => $paymentIntentId,
+        ]);
+
+        return [
+            'id' => $refund->id,
+            'status' => (string) $refund->status,
+            'provider' => 'stripe',
+        ];
+    }
 }

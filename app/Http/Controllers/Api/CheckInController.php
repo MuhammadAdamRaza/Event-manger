@@ -7,16 +7,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\CheckInRequest;
 use App\Models\Ticket;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class CheckInController extends Controller
 {
-    public function recent(): JsonResponse
+    public function recent(Request $request): JsonResponse
     {
+        $perPage = min(50, max(1, (int) $request->integer('per_page', 8)));
+
         $recent = Ticket::with(['user:id,name,email', 'ticketType.event:id,title,venue'])
             ->whereNotNull('checked_in_at')
             ->latest('checked_in_at')
-            ->limit(20)
-            ->get();
+            ->paginate($perPage);
 
         $totalCheckedIn = Ticket::whereNotNull('checked_in_at')->count();
         $totalIssued = Ticket::count();

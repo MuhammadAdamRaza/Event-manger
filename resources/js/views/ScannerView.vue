@@ -47,9 +47,8 @@
                 </form>
             </div>
 
-            <!-- Right: Instant Verification Result + Live Gate Log -->
+            <!-- Right: Instant Verification Result + Paginated Gate Log -->
             <div class="lg:col-span-6 space-y-6">
-                <!-- Live Verification Verdict Card -->
                 <div
                     v-if="lastResult"
                     :class="[
@@ -74,18 +73,17 @@
                     <p v-if="lastResult.sub" class="text-xs font-mono mt-1 opacity-85">{{ lastResult.sub }}</p>
                 </div>
 
-                <!-- Recent Gate Check-Ins Table -->
                 <div class="bg-ivory border border-line rounded-3xl p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
-                        <h3 class="font-display text-lg font-bold text-ink">Recent Verified Entries</h3>
-                        <button type="button" @click="loadRecent" class="font-mono text-xs text-vermilion hover:underline cursor-pointer">Refresh</button>
+                        <h3 class="font-display text-lg font-bold text-ink">Recent Verified Entries ({{ recentMeta.total }})</h3>
+                        <button type="button" @click="loadRecent(recentMeta.current_page)" class="font-mono text-xs text-vermilion hover:underline cursor-pointer">Refresh</button>
                     </div>
 
                     <div v-if="!recent.length" class="py-8 text-center text-xs font-mono text-graphite">
                         NO PASSES CHECKED IN YET
                     </div>
 
-                    <div v-else class="space-y-2.5 max-h-96 overflow-y-auto">
+                    <div v-else class="space-y-2.5">
                         <div v-for="item in recent" :key="item.id" class="p-3.5 rounded-2xl bg-paper border border-line flex items-center justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="font-display font-bold text-sm text-ink truncate">{{ item.user?.name || 'Attendee' }}</div>
@@ -97,6 +95,7 @@
                                 {{ formatTime(item.checked_in_at) }}
                             </span>
                         </div>
+                        <PaginationBar :meta="recentMeta" label="check-ins" @change="loadRecent" />
                     </div>
                 </div>
             </div>
@@ -107,6 +106,7 @@
 <script setup>
 import { Html5Qrcode } from 'html5-qrcode';
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import PaginationBar from '../components/PaginationBar.vue';
 import { api, formatTime, notify } from '../services/api';
 
 const manualToken = ref('');
@@ -114,6 +114,7 @@ const busy = ref(false);
 const cameraRunning = ref(false);
 const lastResult = ref(null);
 const recent = ref([]);
+const recentMeta = ref({ current_page: 1, last_page: 1, total: 0, from: 0, to: 0 });
 const stats = reactive({ checked_in: 0, total_issued: 0 });
 
 let html5Qr = null;
@@ -137,7 +138,7 @@ async function verifyToken(rawToken) {
         };
         manualToken.value = '';
         notify('Attendee checked in!');
-        await loadRecent();
+        await loadRecent(1);
     } catch (err) {
         if (err.status === 409) {
             lastResult.value = {
@@ -179,15 +180,23 @@ async function toggleCamera() {
     }
 }
 
-async function loadRecent() {
+async function loadRecent(page = 1) {
     try {
-        const res = await api('/api/check-in/recent');
+        const res = await api(`/api/check-in/recent?page=${page}&per_page=8`);
         Object.assign(stats, res.stats || {});
-        recent.value = res.recent || [];
+        const paged = res.recent || {};
+        recent.value = Array.isArray(paged) ? paged : (paged.data || []);
+        recentMeta.value = {
+            current_page: paged.current_page || 1,
+            last_page: paged.last_page || 1,
+            total: paged.total || recent.value.length,
+            from: paged.from || 0,
+            to: paged.to || 0,
+        };
     } catch (_) {}
 }
 
-onMounted(loadRecent);
+onMounted(() => loadRecent(1));
 
 onBeforeUnmount(async () => {
     if (cameraRunning.value && html5Qr) {

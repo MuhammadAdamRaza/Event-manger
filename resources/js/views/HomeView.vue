@@ -602,9 +602,20 @@
             </div>
 
             <!-- Pagination Bar -->
-            <div v-if="pagination.total > 0" class="mt-10 flex flex-wrap items-center justify-between gap-4 bg-ivory border border-line rounded-2xl px-5 py-3.5 shadow-sm">
+            <div
+                v-if="pagination.total > 0"
+                class="mt-10 flex flex-wrap items-center justify-between gap-4 bg-ivory border border-line rounded-2xl px-5 py-3.5 shadow-sm"
+            >
                 <div class="font-mono text-xs text-graphite">
-                    Showing <strong class="text-ink">{{ pagination.from || 0 }}–{{ pagination.to || 0 }}</strong> of <strong class="text-ink">{{ pagination.total }}</strong> events
+                    Showing
+                    <strong class="text-ink"
+                        >{{ pagination.from || 0 }}–{{
+                            pagination.to || 0
+                        }}</strong
+                    >
+                    of
+                    <strong class="text-ink">{{ pagination.total }}</strong>
+                    events
                 </div>
                 <div class="flex items-center gap-1.5">
                     <button
@@ -622,14 +633,18 @@
                         @click="goToPage(p)"
                         :class="[
                             'w-9 h-9 rounded-xl font-mono text-xs font-bold transition cursor-pointer',
-                            p === pagination.current_page ? 'bg-ink text-paper' : 'border border-line bg-paper hover:bg-sand text-ink',
+                            p === pagination.current_page
+                                ? 'bg-ink text-paper'
+                                : 'border border-line bg-paper hover:bg-sand text-ink',
                         ]"
                     >
                         {{ p }}
                     </button>
                     <button
                         type="button"
-                        :disabled="pagination.current_page >= pagination.last_page"
+                        :disabled="
+                            pagination.current_page >= pagination.last_page
+                        "
                         @click="goToPage(pagination.current_page + 1)"
                         class="px-3.5 py-2 rounded-xl border border-line bg-paper hover:bg-sand text-xs font-bold text-ink disabled:opacity-40 cursor-pointer"
                     >
@@ -1063,7 +1078,9 @@ function downloadIcs(ev) {
 async function goToPage(page) {
     if (page < 1 || page > pagination.value.last_page) return;
     await fetchEvents(page);
-    document.getElementById("calendar-hub")?.scrollIntoView({ behavior: "smooth" });
+    document
+        .getElementById("calendar-hub")
+        ?.scrollIntoView({ behavior: "smooth" });
 }
 
 async function fetchEvents(page = 1) {
