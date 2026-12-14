@@ -382,33 +382,37 @@
                     </button>
                 </div>
 
-                <div class="grid grid-cols-7 border-b border-line bg-paper text-center font-mono text-[11px] uppercase tracking-wider text-graphite py-2.5">
-                    <div v-for="d in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="d">{{ d }}</div>
-                </div>
+                <div class="overflow-x-auto">
+                    <div class="min-w-[640px]">
+                        <div class="grid grid-cols-7 border-b border-line bg-paper text-center font-mono text-[11px] uppercase tracking-wider text-graphite py-2.5">
+                            <div v-for="d in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']" :key="d">{{ d }}</div>
+                        </div>
 
-                <div class="grid grid-cols-7 divide-x divide-y divide-line">
-                    <div
-                        v-for="(cell, idx) in calendarCells"
-                        :key="idx"
-                        :class="['min-h-[120px] p-2.5 flex flex-col', cell.day ? 'bg-ivory hover:bg-paper/50' : 'bg-paper/40']"
-                    >
-                        <template v-if="cell.day">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <span class="font-mono text-xs font-bold text-graphite">{{ cell.day }}</span>
-                                <span v-if="cell.events.length" class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
+                        <div class="grid grid-cols-7 divide-x divide-y divide-line">
+                            <div
+                                v-for="(cell, idx) in calendarCells"
+                                :key="idx"
+                                :class="['min-h-[110px] sm:min-h-[120px] p-2 sm:p-2.5 flex flex-col', cell.day ? 'bg-ivory hover:bg-paper/50' : 'bg-paper/40']"
+                            >
+                                <template v-if="cell.day">
+                                    <div class="flex items-center justify-between mb-1.5">
+                                        <span class="font-mono text-xs font-bold text-graphite">{{ cell.day }}</span>
+                                        <span v-if="cell.events.length" class="w-1.5 h-1.5 rounded-full bg-vermilion"></span>
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        <button
+                                            v-for="ev in cell.events"
+                                            :key="ev.id"
+                                            type="button"
+                                            @click="activeDrawerEvent = ev"
+                                            class="w-full text-left px-2 py-1 rounded-lg bg-ink hover:bg-vermilion text-paper text-[11px] font-semibold truncate transition block cursor-pointer"
+                                        >
+                                            {{ ev.title }}
+                                        </button>
+                                    </div>
+                                </template>
                             </div>
-                            <div class="space-y-1.5">
-                                <button
-                                    v-for="ev in cell.events"
-                                    :key="ev.id"
-                                    type="button"
-                                    @click="activeDrawerEvent = ev"
-                                    class="w-full text-left px-2 py-1 rounded-lg bg-ink hover:bg-vermilion text-paper text-[11px] font-semibold truncate transition block cursor-pointer"
-                                >
-                                    {{ ev.title }}
-                                </button>
-                            </div>
-                        </template>
+                        </div>
                     </div>
                 </div>
             </div>

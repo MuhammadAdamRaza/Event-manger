@@ -20,7 +20,7 @@ class CheckInController extends Controller
 
         $baseQuery = Ticket::query();
         if ($eventId) {
-            $baseQuery->whereHas('ticketType', fn ($q) => $q->where('event_id', $eventId));
+            $baseQuery->whereHas('ticketType', fn($q) => $q->where('event_id', $eventId));
         }
 
         $totalIssued = (clone $baseQuery)->count();
@@ -30,14 +30,14 @@ class CheckInController extends Controller
             ->whereNotNull('checked_in_at');
 
         if ($eventId) {
-            $recentQuery->whereHas('ticketType', fn ($q) => $q->where('event_id', $eventId));
+            $recentQuery->whereHas('ticketType', fn($q) => $q->where('event_id', $eventId));
         }
 
         if ($search !== '') {
             $term = '%' . $search . '%';
             $recentQuery->where(function ($q) use ($term) {
                 $q->where('token', 'like', $term)
-                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', $term)->orWhere('email', 'like', $term));
+                    ->orWhereHas('user', fn($uq) => $uq->where('name', 'like', $term)->orWhere('email', 'like', $term));
             });
         }
 
